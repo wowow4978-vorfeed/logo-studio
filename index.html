@@ -234,6 +234,49 @@
       outline-offset: 2px;
       background: rgba(59, 130, 246, 0.08);
     }
+    .tutorial-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+    }
+    .tutorial-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      background: transparent;
+    }
+    .tutorial-spotlight {
+      position: fixed;
+      border-radius: 8px;
+      border: 2px solid var(--primary);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62), 0 0 0 4px rgba(45, 212, 191, 0.25);
+      pointer-events: none;
+      transition: top 220ms ease, left 220ms ease, width 220ms ease, height 220ms ease, opacity 180ms ease;
+    }
+    .tutorial-card {
+      position: fixed;
+      width: min(350px, calc(100vw - 24px));
+      background: var(--card);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      transition: top 220ms ease, left 220ms ease;
+    }
+    .tutorial-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--border);
+      transition: background-color 150ms ease, width 150ms ease;
+    }
+    .tutorial-dot.active {
+      width: 16px;
+      background: var(--primary);
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased lg:h-screen lg:overflow-hidden flex flex-col">
@@ -252,7 +295,7 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5 flex-wrap">
+    <div id="header-actions" class="flex items-center gap-1.5 flex-wrap">
       <label class="sr-only" for="preset-select">Load Preset</label>
       <select id="preset-select" title="Load example preset" class="text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1.5 outline-none focus:border-[var(--primary)]">
         <option value="">Examples…</option>
@@ -266,6 +309,9 @@
         <option value="starburst">Golden Starburst</option>
       </select>
 
+      <button id="btn-tutorial" type="button" title="Start interactive UI tutorial" class="chip-btn text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+        Tutorial
+      </button>
       <button id="btn-docs" type="button" title="Toggle Logo reference" class="chip-btn text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
         Reference
       </button>
@@ -338,7 +384,7 @@
     <!-- Canvas Panel -->
     <section class="lg:col-span-7 flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden min-h-[340px] lg:min-h-0">
       <!-- Canvas Toolbar -->
-      <div class="px-3 py-2 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div id="canvas-toolbar" class="px-3 py-2 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-1.5">
           <button id="btn-run" type="button" class="chip-btn font-medium px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 flex items-center gap-1">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
@@ -412,17 +458,17 @@
       <div class="flex-1 flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden min-h-[240px] lg:min-h-0">
         <div class="px-3 py-2 border-b border-[var(--border)] flex items-center justify-between gap-2 text-xs flex-wrap">
           <div class="flex items-center gap-2">
-            <div class="inline-flex rounded-md border border-[var(--border)] bg-[var(--background)] p-0.5" role="tablist" aria-label="Editor mode">
+            <div id="editor-mode-tabs" class="inline-flex rounded-md border border-[var(--border)] bg-[var(--background)] p-0.5" role="tablist" aria-label="Editor mode">
               <button id="tab-mode-code" type="button" role="tab" aria-selected="true" class="px-2 py-0.5 rounded text-xs font-medium bg-[var(--primary)] text-white transition-colors">Code</button>
               <button id="tab-mode-blocks" type="button" role="tab" aria-selected="false" class="px-2 py-0.5 rounded text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">Blocks</button>
             </div>
-            <label class="flex items-center gap-1 text-[var(--muted-foreground)] cursor-pointer select-none" title="Automatically rerun 5s after you stop typing">
+            <label id="auto-rerun-wrap" class="flex items-center gap-1 text-[var(--muted-foreground)] cursor-pointer select-none" title="Automatically rerun 5s after you stop typing">
               <input id="auto-rerun-toggle" type="checkbox" checked class="accent-[var(--primary)]" />
               <span>Auto-run (5s)</span>
             </label>
             <span id="auto-rerun-status" class="text-[var(--muted-foreground)] font-mono hidden sm:inline"></span>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div id="editor-file-actions" class="flex items-center gap-1.5">
             <input id="file-load-input" type="file" accept=".logo,.txt,text/plain" class="hidden" />
             <button id="btn-save-file" type="button" title="Save code to a local .logo file" class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
               Save
@@ -458,7 +504,7 @@
       </div>
 
       <!-- Console / Output Card -->
-      <div class="flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden h-[130px] shrink-0">
+      <div id="console-card" class="flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden h-[130px] shrink-0">
         <div class="px-3 py-1.5 border-b border-[var(--border)] flex items-center justify-between text-xs">
           <span class="font-semibold">Console</span>
           <button id="btn-clear-console" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Clear</button>
@@ -468,8 +514,30 @@
         </div>
       </div>
     </section>
-
   </main>
+
+  <!-- Interactive Onboarding Tutorial Overlay -->
+  <div id="tutorial-overlay" class="tutorial-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div id="tutorial-backdrop" class="tutorial-backdrop"></div>
+    <div id="tutorial-spotlight" class="tutorial-spotlight"></div>
+    <div id="tutorial-card" class="tutorial-card">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span id="tutorial-step-badge" class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--primary)]">Step 1 of 7</span>
+        <button id="tutorial-close" type="button" title="Close tutorial (Esc)" class="text-sm leading-none px-1.5 py-0.5 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]">&times;</button>
+      </div>
+      <h2 id="tutorial-title" class="text-sm font-semibold mb-1.5"></h2>
+      <p id="tutorial-body" class="text-xs text-[var(--muted-foreground)] leading-relaxed mb-3"></p>
+      <div id="tutorial-extra" class="mb-3 hidden"></div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+        <div id="tutorial-dots" class="flex items-center gap-1.5"></div>
+        <div class="flex items-center gap-1.5">
+          <button id="tutorial-skip" type="button" class="chip-btn text-xs px-2 py-1 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Skip</button>
+          <button id="tutorial-prev" type="button" class="chip-btn text-xs px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">Back</button>
+          <button id="tutorial-next" type="button" class="chip-btn text-xs font-medium px-3 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
   (() => {
@@ -3039,8 +3107,225 @@ HT`
       },
       exportSVG() {
         return buildSVG();
+      },
+      startTutorial() {
+        startTutorial();
       }
     };
+
+    // =========================================================================
+    // 11. Interactive Onboarding Tutorial for New Users
+    // =========================================================================
+    const TUTORIAL_STORAGE_KEY = 'logoStudio.tutorialSeen.v1';
+    const TUTORIAL_STEPS = [
+      {
+        target: null,
+        title: 'Welcome to Logo Studio',
+        body: 'Logo Studio lets you draw with turtle graphics — write classic Logo commands or snap visual Scratch-style blocks together, and watch the turtle draw live. Take a quick 30-second tour of the workspace.'
+      },
+      {
+        target: '#canvas-toolbar',
+        title: 'Run, Speed & Cursor Controls',
+        body: 'Click Run (or Ctrl/Cmd + Enter) to draw, Pause or Step through commands one by one, and pick your drawing speed (Instant to Slow) or cursor style (Turtle, Car, or Arrow). You can also drag the canvas to pan and scroll to zoom.'
+      },
+      {
+        target: '#editor-mode-tabs',
+        title: 'Switch Between Code & Blocks',
+        body: 'Write classic Logo text in Code mode, or switch to Blocks (Scratch-Logo) to drag and snap colorful Motion, Pen, Control, and Text blocks. Both modes stay in sync automatically.'
+      },
+      {
+        target: '#auto-rerun-wrap',
+        title: 'Auto-run (5s)',
+        body: 'When enabled, Logo Studio automatically reruns your program 5 seconds after you stop typing or editing blocks — no need to click Run every time.'
+      },
+      {
+        target: '#editor-file-actions',
+        title: 'Save & Load Locally',
+        body: 'Click Save to download your program as a .logo file, or Load to open a saved .logo / .txt file from your computer. You can also drag and drop a file right onto the code editor.'
+      },
+      {
+        target: '#header-actions',
+        title: 'Examples, Reference & Export',
+        body: 'Explore built-in drawings in Examples, open Reference for a cheat sheet of Logo commands, replay this Tutorial anytime, or export your artwork as crisp SVG or PNG.'
+      },
+      {
+        target: '#console-card',
+        title: 'Console & Ready to Draw!',
+        body: 'PRINT output and helpful error messages appear here. You are all set — start editing, or try a beginner-friendly starter program below.',
+        showStarter: true
+      }
+    ];
+
+    const tutorialOverlay = document.getElementById('tutorial-overlay');
+    const tutorialBackdrop = document.getElementById('tutorial-backdrop');
+    const tutorialSpotlight = document.getElementById('tutorial-spotlight');
+    const tutorialCard = document.getElementById('tutorial-card');
+    const tutorialStepBadge = document.getElementById('tutorial-step-badge');
+    const tutorialTitle = document.getElementById('tutorial-title');
+    const tutorialBody = document.getElementById('tutorial-body');
+    const tutorialExtra = document.getElementById('tutorial-extra');
+    const tutorialDots = document.getElementById('tutorial-dots');
+    const tutorialPrev = document.getElementById('tutorial-prev');
+    const tutorialNext = document.getElementById('tutorial-next');
+    const tutorialSkip = document.getElementById('tutorial-skip');
+    const tutorialClose = document.getElementById('tutorial-close');
+
+    let tutorialOpen = false;
+    let tutorialStep = 0;
+
+    function markTutorialSeen() {
+      try { localStorage.setItem(TUTORIAL_STORAGE_KEY, '1'); } catch {}
+    }
+
+    function hasSeenTutorial() {
+      try { return localStorage.getItem(TUTORIAL_STORAGE_KEY) === '1'; } catch { return true; }
+    }
+
+    function positionTutorialStep() {
+      if (!tutorialOpen) return;
+      const step = TUTORIAL_STEPS[tutorialStep];
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const pad = 6;
+      const cardRect = tutorialCard.getBoundingClientRect();
+      const cw = cardRect.width || Math.min(350, vw - 24);
+      const ch = cardRect.height || 200;
+
+      const el = step.target ? document.querySelector(step.target) : null;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const top = Math.max(4, r.top - pad);
+        const left = Math.max(4, r.left - pad);
+        const width = Math.min(vw - 8, r.width + pad * 2);
+        const height = Math.min(vh - 8, r.height + pad * 2);
+
+        tutorialSpotlight.style.top = `${top}px`;
+        tutorialSpotlight.style.left = `${left}px`;
+        tutorialSpotlight.style.width = `${width}px`;
+        tutorialSpotlight.style.height = `${height}px`;
+        tutorialSpotlight.style.borderWidth = '2px';
+
+        // Prefer below target, else above, else centered vertically
+        let cardTop = top + height + 12;
+        if (cardTop + ch > vh - 12) {
+          cardTop = top - ch - 12;
+        }
+        if (cardTop < 12) {
+          cardTop = Math.max(12, Math.min(vh - ch - 12, (vh - ch) / 2));
+        }
+        let cardLeft = left + width / 2 - cw / 2;
+        cardLeft = Math.max(12, Math.min(vw - cw - 12, cardLeft));
+
+        tutorialCard.style.top = `${cardTop}px`;
+        tutorialCard.style.left = `${cardLeft}px`;
+      } else {
+        // Centered modal-style intro
+        tutorialSpotlight.style.top = `${vh / 2}px`;
+        tutorialSpotlight.style.left = `${vw / 2}px`;
+        tutorialSpotlight.style.width = '0px';
+        tutorialSpotlight.style.height = '0px';
+        tutorialSpotlight.style.borderWidth = '0px';
+
+        tutorialCard.style.top = `${Math.max(16, (vh - ch) / 2)}px`;
+        tutorialCard.style.left = `${Math.max(12, (vw - cw) / 2)}px`;
+      }
+    }
+
+    function renderTutorialStep() {
+      const step = TUTORIAL_STEPS[tutorialStep];
+      tutorialStepBadge.textContent = `Step ${tutorialStep + 1} of ${TUTORIAL_STEPS.length}`;
+      tutorialTitle.textContent = step.title;
+      tutorialBody.textContent = step.body;
+
+      if (step.showStarter) {
+        tutorialExtra.classList.remove('hidden');
+        tutorialExtra.innerHTML = '';
+        const starterBtn = document.createElement('button');
+        starterBtn.type = 'button';
+        starterBtn.className = 'chip-btn w-full text-xs font-medium px-3 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]';
+        starterBtn.textContent = 'Try a Starter Colorful Star (in Blocks mode)';
+        starterBtn.addEventListener('click', () => {
+          closeTutorial();
+          const starter = `; Colorful 5-Point Star\nCS\nSETPENSIZE 3\nSETPC "#2dd4bf"\nREPEAT 5 [\n  FD 120\n  RT 144\n]`;
+          editorEl.value = starter;
+          updateLineNumbers();
+          setEditorMode('blocks');
+          syncBlocksFromEditor(true);
+          runCode();
+          showStatus('Loaded starter star');
+        });
+        tutorialExtra.appendChild(starterBtn);
+      } else {
+        tutorialExtra.classList.add('hidden');
+        tutorialExtra.innerHTML = '';
+      }
+
+      tutorialDots.innerHTML = '';
+      TUTORIAL_STEPS.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = `tutorial-dot${idx === tutorialStep ? ' active' : ''}`;
+        dot.setAttribute('aria-label', `Go to step ${idx + 1}`);
+        dot.addEventListener('click', () => {
+          tutorialStep = idx;
+          renderTutorialStep();
+        });
+        tutorialDots.appendChild(dot);
+      });
+
+      tutorialPrev.style.display = tutorialStep === 0 ? 'none' : '';
+      tutorialSkip.style.display = tutorialStep === TUTORIAL_STEPS.length - 1 ? 'none' : '';
+      tutorialNext.textContent = tutorialStep === TUTORIAL_STEPS.length - 1 ? 'Start Drawing' : 'Next';
+
+      // Position on next frame after card layout updates
+      requestAnimationFrame(positionTutorialStep);
+    }
+
+    function startTutorial(stepIdx = 0) {
+      tutorialStep = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, stepIdx));
+      tutorialOpen = true;
+      tutorialOverlay.classList.remove('hidden');
+      renderTutorialStep();
+    }
+
+    function closeTutorial() {
+      tutorialOpen = false;
+      tutorialOverlay.classList.add('hidden');
+      markTutorialSeen();
+    }
+
+    document.getElementById('btn-tutorial').addEventListener('click', () => startTutorial(0));
+    tutorialClose.addEventListener('click', closeTutorial);
+    tutorialSkip.addEventListener('click', closeTutorial);
+    tutorialBackdrop.addEventListener('click', closeTutorial);
+    tutorialPrev.addEventListener('click', () => {
+      if (tutorialStep > 0) {
+        tutorialStep--;
+        renderTutorialStep();
+      }
+    });
+    tutorialNext.addEventListener('click', () => {
+      if (tutorialStep < TUTORIAL_STEPS.length - 1) {
+        tutorialStep++;
+        renderTutorialStep();
+      } else {
+        closeTutorial();
+      }
+    });
+    window.addEventListener('resize', positionTutorialStep);
+    window.addEventListener('keydown', (e) => {
+      if (!tutorialOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeTutorial();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        tutorialNext.click();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (tutorialStep > 0) tutorialPrev.click();
+      }
+    });
 
     // Also support postMessage bridge for host/side-panel automation
     window.addEventListener('message', async (event) => {
@@ -3070,6 +3355,11 @@ HT`
     updateLineNumbers();
     resizeCanvas();
     runCode();
+
+    // Auto-start tutorial once for first-time visitors
+    if (!hasSeenTutorial()) {
+      setTimeout(() => startTutorial(0), 600);
+    }
   })();
   </script>
 </body>
