@@ -23,57 +23,10 @@
     })();
   </script>
   <style>
-    /* Theme tokens (dark default) */
-    :root {
-      --background: #0f1419;
-      --content: #141a21;
-      --card: #182029;
-      --sidebar: #141a21;
-      --card-border: #26303b;
-      --border: #2a3542;
-      --foreground: #e6edf3;
-      --muted-foreground: #8b98a5;
-      --placeholder: #5f6b78;
-      --code-foreground: #e6edf3;
-      --primary: #2dd4bf;
-      --primary-foreground: #04201c;
-      --secondary: #222c37;
-      --secondary-foreground: #e6edf3;
-      --accent: #222c37;
-      --link: #5eead4;
-      --success: #4ade80;
-      --warning: #fbbf24;
-      --error: #f87171;
-      color-scheme: dark;
-    }
-    :root.light {
-      --background: #f7f8fa;
-      --content: #f1f3f6;
-      --card: #ffffff;
-      --sidebar: #f1f3f6;
-      --card-border: #e3e7ec;
-      --border: #dde2e8;
-      --foreground: #14181f;
-      --muted-foreground: #5b6672;
-      --placeholder: #9aa4af;
-      --code-foreground: #14181f;
-      --primary: #0d9488;
-      --primary-foreground: #ffffff;
-      --secondary: #eef1f4;
-      --secondary-foreground: #14181f;
-      --accent: #eef1f4;
-      --link: #0f766e;
-      --success: #16a34a;
-      --warning: #d97706;
-      --error: #dc2626;
-      color-scheme: light;
-    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 0;
-      font-size: 14px;
-      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
     /* Custom subtle scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -125,6 +78,116 @@
       position: relative;
       overflow: hidden;
       touch-action: none;
+    }
+    .scratch-workspace-bg {
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .scratch-palette-block {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      text-align: left;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #ffffff;
+      cursor: grab;
+      user-select: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 1px 2px rgba(0,0,0,0.18);
+      transition: transform 100ms ease, filter 120ms ease;
+    }
+    .scratch-palette-block:hover { filter: brightness(1.07); }
+    .scratch-palette-block:active { transform: scale(0.97); cursor: grabbing; }
+    .scratch-block {
+      position: relative;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      user-select: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 3px rgba(0,0,0,0.18);
+    }
+    .scratch-block-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 6px 8px;
+      cursor: grab;
+    }
+    .scratch-block-row:active { cursor: grabbing; }
+    .scratch-c-body {
+      margin-left: 14px;
+      padding: 4px 6px 4px 8px;
+      min-height: 30px;
+      border-left: 4px solid rgba(0,0,0,0.18);
+      background: rgba(15, 23, 42, 0.14);
+      border-radius: 0 0 0 6px;
+    }
+    .scratch-c-footer {
+      height: 12px;
+      border-radius: 0 0 8px 8px;
+      opacity: 0.95;
+    }
+    .scratch-input {
+      background: rgba(255,255,255,0.94);
+      color: #0f172a;
+      border: 1px solid rgba(0,0,0,0.12);
+      border-radius: 9999px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      min-width: 34px;
+      max-width: 110px;
+      text-align: center;
+      outline: none;
+    }
+    .scratch-input:focus {
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.65);
+    }
+    .scratch-color-input {
+      width: 24px;
+      height: 20px;
+      padding: 0;
+      border: 1.5px solid rgba(255,255,255,0.85);
+      border-radius: 9999px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .scratch-block-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      opacity: 0.72;
+      transition: opacity 120ms ease;
+    }
+    .scratch-block-row:hover .scratch-block-actions,
+    .scratch-block-actions:focus-within {
+      opacity: 1;
+    }
+    .scratch-act-btn {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1;
+      background: rgba(0,0,0,0.18);
+      color: #fff;
+      cursor: pointer;
+    }
+    .scratch-act-btn:hover { background: rgba(0,0,0,0.36); }
+    .scratch-drop-zone.drag-over {
+      outline: 2px dashed var(--primary);
+      outline-offset: 2px;
+      background: rgba(59, 130, 246, 0.08);
     }
   </style>
 </head>
@@ -302,9 +365,12 @@
     <section class="lg:col-span-5 flex flex-col gap-3 min-h-[340px] lg:min-h-0">
       <!-- Code Editor Card -->
       <div class="flex-1 flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden min-h-[240px] lg:min-h-0">
-        <div class="px-3 py-2 border-b border-[var(--border)] flex items-center justify-between gap-2 text-xs">
+        <div class="px-3 py-2 border-b border-[var(--border)] flex items-center justify-between gap-2 text-xs flex-wrap">
           <div class="flex items-center gap-2">
-            <span class="font-semibold">Logo Code</span>
+            <div class="inline-flex rounded-md border border-[var(--border)] bg-[var(--background)] p-0.5" role="tablist" aria-label="Editor mode">
+              <button id="tab-mode-code" type="button" role="tab" aria-selected="true" class="px-2 py-0.5 rounded text-xs font-medium bg-[var(--primary)] text-white transition-colors">Code</button>
+              <button id="tab-mode-blocks" type="button" role="tab" aria-selected="false" class="px-2 py-0.5 rounded text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">Blocks</button>
+            </div>
             <label class="flex items-center gap-1 text-[var(--muted-foreground)] cursor-pointer select-none" title="Automatically rerun 5s after you stop typing">
               <input id="auto-rerun-toggle" type="checkbox" checked class="accent-[var(--primary)]" />
               <span>Auto-run (5s)</span>
@@ -328,7 +394,7 @@
           </div>
         </div>
 
-        <div class="editor-wrap flex-1 min-h-[200px] bg-[var(--background)]">
+        <div id="classic-editor-wrap" class="editor-wrap flex-1 min-h-[200px] bg-[var(--background)]">
           <div id="line-numbers" class="line-numbers border-r border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)]">1</div>
           <textarea
             id="logo-code-editor"
@@ -338,6 +404,11 @@
             autocorrect="off"
             aria-label="Logo code editor"
           ></textarea>
+        </div>
+
+        <div id="scratch-editor-wrap" class="hidden flex-1 flex min-h-[200px] overflow-hidden bg-[var(--background)]">
+          <aside id="scratch-palette" class="w-[152px] sm:w-[176px] border-r border-[var(--border)] bg-[var(--content)] overflow-y-auto p-2 space-y-2.5 shrink-0" aria-label="Block palette"></aside>
+          <div id="scratch-workspace" class="flex-1 overflow-y-auto p-2.5 scratch-workspace-bg scratch-drop-zone" aria-label="Scratch block workspace"></div>
         </div>
       </div>
 
@@ -2197,7 +2268,12 @@ HT`
     document.getElementById('btn-clear-code').addEventListener('click', () => {
       editorEl.value = '';
       updateLineNumbers();
-      editorEl.focus();
+      if (typeof scratchBlocks !== 'undefined') {
+        scratchBlocks = [];
+        lastBlocksGeneratedCode = '';
+        if (editorMode === 'blocks') renderScratchWorkspace();
+      }
+      if (editorMode === 'code') editorEl.focus();
     });
 
     document.getElementById('btn-clear-console').addEventListener('click', () => {
@@ -2219,6 +2295,7 @@ HT`
       if (key && PRESETS[key]) {
         editorEl.value = PRESETS[key];
         updateLineNumbers();
+        if (editorMode === 'blocks') syncBlocksFromEditor(true);
         runCode();
       }
     });
@@ -2251,6 +2328,7 @@ HT`
       updateLineNumbers();
       if (typeof cancelAutoRerun === 'function') cancelAutoRerun();
       document.getElementById('preset-select').value = '';
+      if (editorMode === 'blocks') syncBlocksFromEditor(true);
       runCode();
       showStatus(`Loaded ${file.name}`);
     }
@@ -2289,6 +2367,541 @@ HT`
       }
     });
 
+    // =========================================================================
+    // 9b. Scratch-Logo Visual Block Editor
+    // =========================================================================
+    const SCRATCH_CATEGORIES = [
+      { id: 'motion', name: 'Motion', color: '#4C97FF' },
+      { id: 'pen', name: 'Pen', color: '#0FBD8C' },
+      { id: 'control', name: 'Control', color: '#FFAB19' },
+      { id: 'text', name: 'Text', color: '#9966FF' },
+    ];
+
+    const SCRATCH_DEFS = {
+      fd:         { cat: 'motion',  label: 'move forward', args: [{ key: 'n', def: '100', w: '46px' }] },
+      bk:         { cat: 'motion',  label: 'move back',    args: [{ key: 'n', def: '50',  w: '46px' }] },
+      rt:         { cat: 'motion',  label: 'turn right',   args: [{ key: 'a', def: '90',  w: '42px', suffix: '°' }] },
+      lt:         { cat: 'motion',  label: 'turn left',    args: [{ key: 'a', def: '90',  w: '42px', suffix: '°' }] },
+      setxy:      { cat: 'motion',  label: 'go to',        args: [{ key: 'x', def: '0',   w: '40px', prefix: 'x:' }, { key: 'y', def: '0', w: '40px', prefix: 'y:' }] },
+      seth:       { cat: 'motion',  label: 'point dir',    args: [{ key: 'a', def: '0',   w: '42px', suffix: '°' }] },
+      circle:     { cat: 'motion',  label: 'circle r',     args: [{ key: 'r', def: '60',  w: '44px' }] },
+      arc:        { cat: 'motion',  label: 'arc',          args: [{ key: 'a', def: '90',  w: '40px', suffix: '°' }, { key: 'r', def: '60', w: '40px', prefix: 'r:' }] },
+      home:       { cat: 'motion',  label: 'home',         args: [] },
+
+      pd:         { cat: 'pen',     label: 'pen down',     args: [] },
+      pu:         { cat: 'pen',     label: 'pen up',       args: [] },
+      setpc:      { cat: 'pen',     label: 'pen color',    args: [{ key: 'c', def: '#38bdf8', type: 'color' }] },
+      setpensize: { cat: 'pen',     label: 'pen size',     args: [{ key: 'w', def: '3',   w: '38px' }] },
+      cs:         { cat: 'pen',     label: 'clear screen', args: [] },
+      ht:         { cat: 'pen',     label: 'hide turtle',  args: [] },
+      st:         { cat: 'pen',     label: 'show turtle',  args: [] },
+
+      repeat:     { cat: 'control', label: 'repeat',       args: [{ key: 'n', def: '4',   w: '40px', suffix: 'times' }], container: true },
+      wait:       { cat: 'control', label: 'wait',         args: [{ key: 't', def: '10',  w: '40px' }] },
+
+      label:      { cat: 'text',    label: 'draw label',   args: [{ key: 'txt', def: 'Hello', w: '84px', type: 'text' }] },
+      print:      { cat: 'text',    label: 'print',        args: [{ key: 'txt', def: 'Hello', w: '84px', type: 'text' }] },
+      raw:        { cat: 'custom',  label: 'logo',         args: [{ key: 'code', def: 'FD 50', w: '110px', type: 'text' }] },
+    };
+
+    const CAT_COLORS = {
+      motion: '#4C97FF',
+      pen: '#0FBD8C',
+      control: '#FFAB19',
+      text: '#9966FF',
+      custom: '#64748b',
+    };
+
+    let editorMode = 'code';
+    let scratchBlocks = [];
+    let lastBlocksGeneratedCode = '';
+    let nextBlockId = 1;
+    let dragPayload = null; // { kind: 'palette', type } or { kind: 'move', id }
+
+    const classicEditorWrap = document.getElementById('classic-editor-wrap');
+    const scratchEditorWrap = document.getElementById('scratch-editor-wrap');
+    const scratchPaletteEl = document.getElementById('scratch-palette');
+    const scratchWorkspaceEl = document.getElementById('scratch-workspace');
+    const tabModeCode = document.getElementById('tab-mode-code');
+    const tabModeBlocks = document.getElementById('tab-mode-blocks');
+
+    function makeBlock(type, overrides = {}) {
+      const def = SCRATCH_DEFS[type] || SCRATCH_DEFS.raw;
+      const args = {};
+      for (const a of def.args) {
+        args[a.key] = overrides[a.key] !== undefined ? String(overrides[a.key]) : a.def;
+      }
+      const blk = { id: `blk_${nextBlockId++}`, type, args };
+      if (def.container) {
+        blk.children = Array.isArray(overrides.children) ? overrides.children : [];
+      }
+      return blk;
+    }
+
+    function cloneBlock(blk) {
+      const copy = { id: `blk_${nextBlockId++}`, type: blk.type, args: { ...blk.args } };
+      if (Array.isArray(blk.children)) {
+        copy.children = blk.children.map(cloneBlock);
+      }
+      return copy;
+    }
+
+    function formatLogoStringArg(val) {
+      const s = String(val ?? '').trim();
+      if (!s) return '""';
+      if ((s.startsWith('[') && s.endsWith(']')) || s.startsWith('"') || s.startsWith(':')) return s;
+      return /\s/.test(s) ? `[${s}]` : `"${s}`;
+    }
+
+    function blocksToLogo(list, indent = 0) {
+      const pad = '  '.repeat(indent);
+      const lines = [];
+      for (const blk of list) {
+        const a = blk.args || {};
+        switch (blk.type) {
+          case 'fd': lines.push(`${pad}FD ${a.n || 0}`); break;
+          case 'bk': lines.push(`${pad}BK ${a.n || 0}`); break;
+          case 'rt': lines.push(`${pad}RT ${a.a || 0}`); break;
+          case 'lt': lines.push(`${pad}LT ${a.a || 0}`); break;
+          case 'setxy': lines.push(`${pad}SETXY ${a.x || 0} ${a.y || 0}`); break;
+          case 'seth': lines.push(`${pad}SETH ${a.a || 0}`); break;
+          case 'circle': lines.push(`${pad}CIRCLE ${a.r || 0}`); break;
+          case 'arc': lines.push(`${pad}ARC ${a.a || 0} ${a.r || 0}`); break;
+          case 'home': lines.push(`${pad}HOME`); break;
+          case 'pd': lines.push(`${pad}PD`); break;
+          case 'pu': lines.push(`${pad}PU`); break;
+          case 'setpc': {
+            const c = String(a.c || '#38bdf8').trim();
+            lines.push(`${pad}SETPC ${c.startsWith('"') ? c : `"${c}`}`);
+            break;
+          }
+          case 'setpensize': lines.push(`${pad}SETPENSIZE ${a.w || 1}`); break;
+          case 'cs': lines.push(`${pad}CS`); break;
+          case 'ht': lines.push(`${pad}HT`); break;
+          case 'st': lines.push(`${pad}ST`); break;
+          case 'wait': lines.push(`${pad}WAIT ${a.t || 0}`); break;
+          case 'label': lines.push(`${pad}LABEL ${formatLogoStringArg(a.txt)}`); break;
+          case 'print': lines.push(`${pad}PRINT ${formatLogoStringArg(a.txt)}`); break;
+          case 'repeat': {
+            lines.push(`${pad}REPEAT ${a.n || 1} [`);
+            const inner = blocksToLogo(blk.children || [], indent + 1);
+            if (inner) lines.push(inner);
+            lines.push(`${pad}]`);
+            break;
+          }
+          case 'raw':
+          default:
+            if (a.code) lines.push(`${pad}${a.code}`);
+            break;
+        }
+      }
+      return lines.join('\n');
+    }
+
+    function normalizeColorForPicker(raw) {
+      const s = String(raw || '').replace(/^"/, '').trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(s)) return s;
+      const named = {
+        red: '#ef4444', blue: '#3b82f6', green: '#22c55e', yellow: '#eab308',
+        orange: '#f97316', purple: '#a855f7', pink: '#ec4899', cyan: '#06b6d4',
+        white: '#ffffff', black: '#000000', gray: '#64748b', grey: '#64748b',
+        gold: '#eab308', amber: '#f59e0b', lime: '#84cc16', teal: '#14b8a6',
+        sky: '#38bdf8', magenta: '#d946ef', brown: '#92400e'
+      };
+      return named[s.toLowerCase()] || '#38bdf8';
+    }
+
+    function logoToBlocks(code) {
+      const lines = String(code || '').split(/\r?\n/);
+      const root = [];
+      const stack = [root];
+      let i = 0;
+
+      while (i < lines.length) {
+        const rawLine = lines[i];
+        const trimmed = rawLine.replace(/;.*$/, '').trim();
+        i++;
+        if (!trimmed) continue;
+
+        const currentList = stack[stack.length - 1];
+
+        // If inside a procedure definition (TO ... END), capture as a single raw block
+        if (/^TO\b/i.test(trimmed)) {
+          const procLines = [rawLine.trim()];
+          while (i < lines.length) {
+            const nextL = lines[i++];
+            procLines.push(nextL.trimEnd());
+            if (/^\s*END\b/i.test(nextL)) break;
+          }
+          currentList.push(makeBlock('raw', { code: procLines.join('\n') }));
+          continue;
+        }
+
+        if (trimmed === ']') {
+          if (stack.length > 1) stack.pop();
+          continue;
+        }
+
+        // REPEAT n [ ... ] (single line or opening line)
+        const repOpen = trimmed.match(/^REPEAT\s+(.+?)\s*\[(.*)$/i);
+        if (repOpen) {
+          const countExpr = repOpen[1].trim();
+          const rest = repOpen[2].trim();
+          const blk = makeBlock('repeat', { n: countExpr, children: [] });
+          currentList.push(blk);
+          if (rest) {
+            if (rest.endsWith(']')) {
+              const innerText = rest.slice(0, -1).trim();
+              if (innerText) {
+                blk.children.push(...logoToBlocks(innerText));
+              }
+            } else {
+              stack.push(blk.children);
+              blk.children.push(...logoToBlocks(rest));
+            }
+          } else {
+            stack.push(blk.children);
+          }
+          continue;
+        }
+
+        const upper = trimmed.toUpperCase();
+        const parts = trimmed.split(/\s+/);
+        const cmd = parts[0].toUpperCase();
+        const rest = trimmed.slice(parts[0].length).trim();
+
+        if (cmd === 'FD' || cmd === 'FORWARD') currentList.push(makeBlock('fd', { n: rest }));
+        else if (cmd === 'BK' || cmd === 'BACK') currentList.push(makeBlock('bk', { n: rest }));
+        else if (cmd === 'RT' || cmd === 'RIGHT') currentList.push(makeBlock('rt', { a: rest }));
+        else if (cmd === 'LT' || cmd === 'LEFT') currentList.push(makeBlock('lt', { a: rest }));
+        else if (cmd === 'SETH' || cmd === 'SETHEADING') currentList.push(makeBlock('seth', { a: rest }));
+        else if (cmd === 'SETXY' && parts.length === 3) currentList.push(makeBlock('setxy', { x: parts[1], y: parts[2] }));
+        else if (cmd === 'CIRCLE') currentList.push(makeBlock('circle', { r: rest }));
+        else if (cmd === 'ARC' && parts.length === 3) currentList.push(makeBlock('arc', { a: parts[1], r: parts[2] }));
+        else if (upper === 'HOME') currentList.push(makeBlock('home'));
+        else if (upper === 'PD' || upper === 'PENDOWN') currentList.push(makeBlock('pd'));
+        else if (upper === 'PU' || upper === 'PENUP') currentList.push(makeBlock('pu'));
+        else if (cmd === 'SETPC' || cmd === 'SETPENCOLOR' || cmd === 'SETCOLOR') {
+          currentList.push(makeBlock('setpc', { c: normalizeColorForPicker(rest) }));
+        }
+        else if (cmd === 'SETPENSIZE' || cmd === 'SETWIDTH') currentList.push(makeBlock('setpensize', { w: rest }));
+        else if (upper === 'CS' || upper === 'CLEARSCREEN') currentList.push(makeBlock('cs'));
+        else if (upper === 'HT' || upper === 'HIDETURTLE') currentList.push(makeBlock('ht'));
+        else if (upper === 'ST' || upper === 'SHOWTURTLE') currentList.push(makeBlock('st'));
+        else if (cmd === 'WAIT') currentList.push(makeBlock('wait', { t: rest }));
+        else if (cmd === 'LABEL') {
+          const txt = rest.startsWith('[') && rest.endsWith(']') ? rest.slice(1, -1) : rest.replace(/^"/, '');
+          currentList.push(makeBlock('label', { txt }));
+        }
+        else if (cmd === 'PRINT' || cmd === 'PR') {
+          const txt = rest.startsWith('[') && rest.endsWith(']') ? rest.slice(1, -1) : rest.replace(/^"/, '');
+          currentList.push(makeBlock('print', { txt }));
+        }
+        else {
+          currentList.push(makeBlock('raw', { code: trimmed }));
+        }
+      }
+      return root;
+    }
+
+    function syncEditorFromBlocks(triggerAutoRun = true) {
+      const generated = blocksToLogo(scratchBlocks);
+      lastBlocksGeneratedCode = generated;
+      editorEl.value = generated;
+      updateLineNumbers();
+      document.getElementById('preset-select').value = '';
+      if (triggerAutoRun) scheduleAutoRerun();
+    }
+
+    function syncBlocksFromEditor(force = false) {
+      if (!force && editorEl.value === lastBlocksGeneratedCode) return;
+      scratchBlocks = logoToBlocks(editorEl.value);
+      lastBlocksGeneratedCode = editorEl.value;
+      renderScratchWorkspace();
+    }
+
+    function findBlockAndParent(list, id) {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) return { list, index: i, block: list[i] };
+        if (list[i].children) {
+          const found = findBlockAndParent(list[i].children, id);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    function isDescendant(parentBlk, targetId) {
+      if (!parentBlk.children) return false;
+      for (const ch of parentBlk.children) {
+        if (ch.id === targetId || isDescendant(ch, targetId)) return true;
+      }
+      return false;
+    }
+
+    function insertIntoList(targetList, index, payload) {
+      if (!payload) return;
+      if (payload.kind === 'palette') {
+        const nb = makeBlock(payload.type);
+        targetList.splice(index, 0, nb);
+      } else if (payload.kind === 'move') {
+        const found = findBlockAndParent(scratchBlocks, payload.id);
+        if (!found) return;
+        // Prevent dropping a repeat block inside itself
+        if (found.block.id === payload.targetOwnerId || isDescendant(found.block, payload.targetOwnerId)) return;
+        const [moved] = found.list.splice(found.index, 1);
+        let insertIdx = index;
+        if (found.list === targetList && found.index < index) insertIdx--;
+        targetList.splice(Math.max(0, insertIdx), 0, moved);
+      }
+      renderScratchWorkspace();
+      syncEditorFromBlocks(true);
+    }
+
+    function renderScratchPalette() {
+      scratchPaletteEl.innerHTML = '';
+      for (const cat of SCRATCH_CATEGORIES) {
+        const group = document.createElement('div');
+        group.className = 'space-y-1';
+        const heading = document.createElement('div');
+        heading.className = 'flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)] px-0.5';
+        heading.innerHTML = `<span class="w-2 h-2 rounded-full inline-block" style="background:${cat.color}"></span><span>${cat.name}</span>`;
+        group.appendChild(heading);
+
+        for (const [type, def] of Object.entries(SCRATCH_DEFS)) {
+          if (def.cat !== cat.id) continue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.draggable = true;
+          btn.className = 'scratch-palette-block';
+          btn.style.backgroundColor = cat.color;
+          const argPreview = def.args.map(a => a.type === 'color' ? '●' : `[${a.def}]`).join(' ');
+          btn.innerHTML = `<span class="truncate">${def.label}${argPreview ? ' ' + argPreview : ''}</span>`;
+          btn.title = `Click to add or drag "${def.label}"`;
+
+          btn.addEventListener('click', () => {
+            scratchBlocks.push(makeBlock(type));
+            renderScratchWorkspace();
+            syncEditorFromBlocks(true);
+          });
+          btn.addEventListener('dragstart', (e) => {
+            dragPayload = { kind: 'palette', type };
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'copy';
+              e.dataTransfer.setData('text/plain', type);
+            }
+          });
+          btn.addEventListener('dragend', () => { dragPayload = null; });
+          group.appendChild(btn);
+        }
+        scratchPaletteEl.appendChild(group);
+      }
+    }
+
+    function renderBlockList(list, containerEl, ownerId = null) {
+      containerEl.innerHTML = '';
+      if (list.length === 0) {
+        const emptyHint = document.createElement('div');
+        emptyHint.className = 'text-[11px] text-[var(--muted-foreground)] italic py-2 text-center select-none';
+        emptyHint.textContent = ownerId ? 'Drop blocks inside' : 'Click or drag blocks from the left to build your Logo program.';
+        containerEl.appendChild(emptyHint);
+      }
+
+      list.forEach((blk, idx) => {
+        const def = SCRATCH_DEFS[blk.type] || SCRATCH_DEFS.raw;
+        const color = CAT_COLORS[def.cat] || CAT_COLORS.custom;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'scratch-block mb-1.5';
+        wrap.style.backgroundColor = color;
+
+        const row = document.createElement('div');
+        row.className = 'scratch-block-row';
+        row.draggable = true;
+
+        row.addEventListener('dragstart', (e) => {
+          e.stopPropagation();
+          dragPayload = { kind: 'move', id: blk.id };
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', blk.id);
+          }
+        });
+        row.addEventListener('dragend', () => { dragPayload = null; });
+
+        // Allow dropping before this block
+        wrap.addEventListener('dragover', (e) => {
+          if (!dragPayload) return;
+          e.preventDefault();
+          e.stopPropagation();
+          wrap.style.boxShadow = '0 -2px 0 0 #ffffff, 0 2px 3px rgba(0,0,0,0.2)';
+        });
+        wrap.addEventListener('dragleave', () => {
+          wrap.style.boxShadow = '';
+        });
+        wrap.addEventListener('drop', (e) => {
+          if (!dragPayload) return;
+          e.preventDefault();
+          e.stopPropagation();
+          wrap.style.boxShadow = '';
+          insertIntoList(list, idx, { ...dragPayload, targetOwnerId: ownerId });
+          dragPayload = null;
+        });
+
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = def.label;
+        row.appendChild(labelSpan);
+
+        for (const arg of def.args) {
+          if (arg.prefix) {
+            const p = document.createElement('span');
+            p.textContent = arg.prefix;
+            row.appendChild(p);
+          }
+          const inp = document.createElement('input');
+          if (arg.type === 'color') {
+            inp.type = 'color';
+            inp.className = 'scratch-color-input';
+            inp.value = normalizeColorForPicker(blk.args[arg.key]);
+          } else {
+            inp.type = 'text';
+            inp.className = 'scratch-input';
+            inp.style.width = arg.w || '46px';
+            inp.value = blk.args[arg.key] ?? arg.def;
+          }
+          inp.addEventListener('mousedown', (e) => e.stopPropagation());
+          inp.addEventListener('dragstart', (e) => e.preventDefault());
+          inp.addEventListener('input', (e) => {
+            blk.args[arg.key] = e.target.value;
+            syncEditorFromBlocks(true);
+          });
+          row.appendChild(inp);
+
+          if (arg.suffix) {
+            const s = document.createElement('span');
+            s.textContent = arg.suffix;
+            row.appendChild(s);
+          }
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'scratch-block-actions';
+
+        const mkBtn = (txt, title, fn) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'scratch-act-btn';
+          b.textContent = txt;
+          b.title = title;
+          b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+          return b;
+        };
+
+        if (idx > 0) {
+          actions.appendChild(mkBtn('↑', 'Move up', () => {
+            [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]];
+            renderScratchWorkspace();
+            syncEditorFromBlocks(true);
+          }));
+        }
+        if (idx < list.length - 1) {
+          actions.appendChild(mkBtn('↓', 'Move down', () => {
+            [list[idx], list[idx + 1]] = [list[idx + 1], list[idx]];
+            renderScratchWorkspace();
+            syncEditorFromBlocks(true);
+          }));
+        }
+        actions.appendChild(mkBtn('⧉', 'Duplicate', () => {
+          list.splice(idx + 1, 0, cloneBlock(blk));
+          renderScratchWorkspace();
+          syncEditorFromBlocks(true);
+        }));
+        actions.appendChild(mkBtn('×', 'Delete', () => {
+          list.splice(idx, 1);
+          renderScratchWorkspace();
+          syncEditorFromBlocks(true);
+        }));
+
+        row.appendChild(actions);
+        wrap.appendChild(row);
+
+        if (def.container) {
+          const body = document.createElement('div');
+          body.className = 'scratch-c-body scratch-drop-zone';
+          body.addEventListener('dragover', (e) => {
+            if (!dragPayload) return;
+            e.preventDefault();
+            e.stopPropagation();
+            body.classList.add('drag-over');
+          });
+          body.addEventListener('dragleave', (e) => {
+            if (!body.contains(e.relatedTarget)) body.classList.remove('drag-over');
+          });
+          body.addEventListener('drop', (e) => {
+            if (!dragPayload) return;
+            e.preventDefault();
+            e.stopPropagation();
+            body.classList.remove('drag-over');
+            insertIntoList(blk.children, blk.children.length, { ...dragPayload, targetOwnerId: blk.id });
+            dragPayload = null;
+          });
+          renderBlockList(blk.children, body, blk.id);
+          wrap.appendChild(body);
+
+          const footer = document.createElement('div');
+          footer.className = 'scratch-c-footer';
+          footer.style.backgroundColor = color;
+          wrap.appendChild(footer);
+        }
+
+        containerEl.appendChild(wrap);
+      });
+    }
+
+    function renderScratchWorkspace() {
+      renderBlockList(scratchBlocks, scratchWorkspaceEl, null);
+    }
+
+    scratchWorkspaceEl.addEventListener('dragover', (e) => {
+      if (!dragPayload) return;
+      e.preventDefault();
+      scratchWorkspaceEl.classList.add('drag-over');
+    });
+    scratchWorkspaceEl.addEventListener('dragleave', (e) => {
+      if (!scratchWorkspaceEl.contains(e.relatedTarget)) {
+        scratchWorkspaceEl.classList.remove('drag-over');
+      }
+    });
+    scratchWorkspaceEl.addEventListener('drop', (e) => {
+      if (!dragPayload) return;
+      e.preventDefault();
+      scratchWorkspaceEl.classList.remove('drag-over');
+      insertIntoList(scratchBlocks, scratchBlocks.length, { ...dragPayload, targetOwnerId: null });
+      dragPayload = null;
+    });
+
+    function setEditorMode(mode) {
+      if (mode !== 'code' && mode !== 'blocks') return;
+      editorMode = mode;
+      const isBlocks = mode === 'blocks';
+
+      classicEditorWrap.classList.toggle('hidden', isBlocks);
+      scratchEditorWrap.classList.toggle('hidden', !isBlocks);
+
+      tabModeCode.setAttribute('aria-selected', String(!isBlocks));
+      tabModeBlocks.setAttribute('aria-selected', String(isBlocks));
+      tabModeCode.className = `px-2 py-0.5 rounded text-xs font-medium transition-colors ${!isBlocks ? 'bg-[var(--primary)] text-white' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+      tabModeBlocks.className = `px-2 py-0.5 rounded text-xs font-medium transition-colors ${isBlocks ? 'bg-[var(--primary)] text-white' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+
+      if (isBlocks) {
+        syncBlocksFromEditor(false);
+      }
+    }
+
+    tabModeCode.addEventListener('click', () => setEditorMode('code'));
+    tabModeBlocks.addEventListener('click', () => setEditorMode('blocks'));
+    renderScratchPalette();
+
     // Canvas drag-to-pan & wheel-to-zoom
     let dragging = false, dragStartX = 0, dragStartY = 0;
     canvas.addEventListener('pointerdown', (e) => {
@@ -2323,11 +2936,18 @@ HT`
       setCode(code, { run = true, instant = false } = {}) {
         editorEl.value = String(code ?? '');
         updateLineNumbers();
+        if (editorMode === 'blocks') syncBlocksFromEditor(true);
         if (run) return runCode({ instant });
         return Promise.resolve({ ok: true, steps: renderedCount, turtle: { ...currentTurtle } });
       },
       getCode() {
         return editorEl.value;
+      },
+      setMode(mode) {
+        setEditorMode(mode);
+      },
+      getMode() {
+        return editorMode;
       },
       run(opts = {}) {
         return runCode(opts);
@@ -2351,6 +2971,7 @@ HT`
         if (!PRESETS[name]) throw new Error(`Unknown preset '${name}'. Available: ${Object.keys(PRESETS).join(', ')}`);
         editorEl.value = PRESETS[name];
         updateLineNumbers();
+        if (editorMode === 'blocks') syncBlocksFromEditor(true);
         if (run) return runCode({ instant });
         return Promise.resolve({ ok: true, code: PRESETS[name] });
       },
@@ -2360,6 +2981,7 @@ HT`
       getState() {
         return {
           code: editorEl.value,
+          mode: editorMode,
           cursor: cursorStyle,
           speed: speedSel.value,
           turtle: { ...currentTurtle },
