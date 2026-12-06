@@ -176,10 +176,21 @@
       background: rgba(15, 23, 42, 0.14);
       border-radius: 0 0 0 6px;
     }
+    .scratch-c-mid {
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: rgba(255,255,255,0.95);
+    }
     .scratch-c-footer {
       height: 12px;
       border-radius: 0 0 8px 8px;
       opacity: 0.95;
+    }
+    .scratch-hat {
+      border-top-left-radius: 16px;
+      border-top-right-radius: 16px;
     }
     .scratch-input {
       background: rgba(255,255,255,0.94);
@@ -191,7 +202,7 @@
       font-weight: 600;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       min-width: 34px;
-      max-width: 110px;
+      max-width: 170px;
       text-align: center;
       outline: none;
     }
@@ -2485,46 +2496,72 @@ HT`
     });
 
     // =========================================================================
-    // 9b. Scratch-Logo Visual Block Editor
+    // 9b. Scratch-Logo Visual Block Editor (AST-backed)
     // =========================================================================
     const SCRATCH_CATEGORIES = [
-      { id: 'motion', name: 'Motion', color: '#4C97FF' },
-      { id: 'pen', name: 'Pen', color: '#0FBD8C' },
-      { id: 'control', name: 'Control', color: '#FFAB19' },
-      { id: 'text', name: 'Text', color: '#9966FF' },
+      { id: 'motion',    name: 'Motion',    color: '#4C97FF' },
+      { id: 'pen',       name: 'Pen',       color: '#0FBD8C' },
+      { id: 'control',   name: 'Control',   color: '#FFAB19' },
+      { id: 'variables', name: 'Variables', color: '#FF8C1A' },
+      { id: 'myblocks',  name: 'My Blocks', color: '#FF6680' },
+      { id: 'text',      name: 'Text',      color: '#9966FF' },
     ];
 
     const SCRATCH_DEFS = {
-      fd:         { cat: 'motion',  label: 'move forward', args: [{ key: 'n', def: '100', w: '46px' }] },
-      bk:         { cat: 'motion',  label: 'move back',    args: [{ key: 'n', def: '50',  w: '46px' }] },
-      rt:         { cat: 'motion',  label: 'turn right',   args: [{ key: 'a', def: '90',  w: '42px', suffix: '°' }] },
-      lt:         { cat: 'motion',  label: 'turn left',    args: [{ key: 'a', def: '90',  w: '42px', suffix: '°' }] },
-      setxy:      { cat: 'motion',  label: 'go to',        args: [{ key: 'x', def: '0',   w: '40px', prefix: 'x:' }, { key: 'y', def: '0', w: '40px', prefix: 'y:' }] },
-      seth:       { cat: 'motion',  label: 'point dir',    args: [{ key: 'a', def: '0',   w: '42px', suffix: '°' }] },
-      circle:     { cat: 'motion',  label: 'circle r',     args: [{ key: 'r', def: '60',  w: '44px' }] },
-      arc:        { cat: 'motion',  label: 'arc',          args: [{ key: 'a', def: '90',  w: '40px', suffix: '°' }, { key: 'r', def: '60', w: '40px', prefix: 'r:' }] },
-      home:       { cat: 'motion',  label: 'home',         args: [] },
+      fd:         { cat: 'motion',    label: 'move forward', args: [{ key: 'n', def: '100', w: '56px' }] },
+      bk:         { cat: 'motion',    label: 'move back',    args: [{ key: 'n', def: '50',  w: '56px' }] },
+      rt:         { cat: 'motion',    label: 'turn right',   args: [{ key: 'a', def: '90',  w: '52px', suffix: '°' }] },
+      lt:         { cat: 'motion',    label: 'turn left',    args: [{ key: 'a', def: '90',  w: '52px', suffix: '°' }] },
+      setxy:      { cat: 'motion',    label: 'go to',        args: [{ key: 'x', def: '0',   w: '50px', prefix: 'x:' }, { key: 'y', def: '0', w: '50px', prefix: 'y:' }] },
+      setx:       { cat: 'motion',    label: 'set x',        args: [{ key: 'x', def: '0',   w: '50px' }] },
+      sety:       { cat: 'motion',    label: 'set y',        args: [{ key: 'y', def: '0',   w: '50px' }] },
+      seth:       { cat: 'motion',    label: 'point dir',    args: [{ key: 'a', def: '0',   w: '52px', suffix: '°' }] },
+      circle:     { cat: 'motion',    label: 'circle r',     args: [{ key: 'r', def: '60',  w: '52px' }] },
+      arc:        { cat: 'motion',    label: 'arc',          args: [{ key: 'a', def: '90',  w: '46px', suffix: '°' }, { key: 'r', def: '60', w: '46px', prefix: 'r:' }] },
+      home:       { cat: 'motion',    label: 'home',         args: [] },
 
-      pd:         { cat: 'pen',     label: 'pen down',     args: [] },
-      pu:         { cat: 'pen',     label: 'pen up',       args: [] },
-      setpc:      { cat: 'pen',     label: 'pen color',    args: [{ key: 'c', def: '#38bdf8', type: 'color' }] },
-      setpensize: { cat: 'pen',     label: 'pen size',     args: [{ key: 'w', def: '3',   w: '38px' }] },
-      cs:         { cat: 'pen',     label: 'clear screen', args: [] },
-      ht:         { cat: 'pen',     label: 'hide turtle',  args: [] },
-      st:         { cat: 'pen',     label: 'show turtle',  args: [] },
+      pd:         { cat: 'pen',       label: 'pen down',     args: [] },
+      pu:         { cat: 'pen',       label: 'pen up',       args: [] },
+      setpc:      { cat: 'pen',       label: 'pen color',    args: [{ key: 'c', def: '"#38bdf8', type: 'colorExpr', w: '88px' }] },
+      setpensize: { cat: 'pen',       label: 'pen size',     args: [{ key: 'w', def: '3',   w: '48px' }] },
+      setbg:      { cat: 'pen',       label: 'background',   args: [{ key: 'c', def: '"#0f1419', type: 'colorExpr', w: '88px' }] },
+      filled:     { cat: 'pen',       label: 'filled',       args: [{ key: 'c', def: '"#2dd4bf', type: 'colorExpr', w: '84px' }], container: true },
+      cs:         { cat: 'pen',       label: 'clear screen', args: [] },
+      clean:      { cat: 'pen',       label: 'clean',        args: [] },
+      ht:         { cat: 'pen',       label: 'hide turtle',  args: [] },
+      st:         { cat: 'pen',       label: 'show turtle',  args: [] },
 
-      repeat:     { cat: 'control', label: 'repeat',       args: [{ key: 'n', def: '4',   w: '40px', suffix: 'times' }], container: true },
-      wait:       { cat: 'control', label: 'wait',         args: [{ key: 't', def: '10',  w: '40px' }] },
+      repeat:     { cat: 'control',   label: 'repeat',       args: [{ key: 'n', def: '4', w: '50px', suffix: 'times' }], container: true },
+      if:         { cat: 'control',   label: 'if',           args: [{ key: 'cond', def: ':n > 0', w: '96px', suffix: 'then' }], container: true },
+      ifelse:     { cat: 'control',   label: 'if',           args: [{ key: 'cond', def: ':n = 0', w: '96px', suffix: 'then' }], container: true, elseContainer: true },
+      for:        { cat: 'control',   label: 'for',          args: [
+        { key: 'v', def: 'i', w: '34px' },
+        { key: 'start', def: '1', w: '38px', prefix: 'from' },
+        { key: 'end', def: '10', w: '40px', prefix: 'to' },
+        { key: 'step', def: '1', w: '36px', prefix: 'by' }
+      ], container: true },
+      while:      { cat: 'control',   label: 'while',        args: [{ key: 'cond', def: ':x < 100', w: '96px' }], container: true },
+      stop:       { cat: 'control',   label: 'stop',         args: [] },
+      wait:       { cat: 'control',   label: 'wait',         args: [{ key: 't', def: '10', w: '44px' }] },
 
-      label:      { cat: 'text',    label: 'draw label',   args: [{ key: 'txt', def: 'Hello', w: '84px', type: 'text' }] },
-      print:      { cat: 'text',    label: 'print',        args: [{ key: 'txt', def: 'Hello', w: '84px', type: 'text' }] },
-      raw:        { cat: 'custom',  label: 'logo',         args: [{ key: 'code', def: 'FD 50', w: '110px', type: 'text' }] },
+      make:       { cat: 'variables', label: 'set',          args: [{ key: 'name', def: 'size', w: '56px' }, { key: 'val', def: '100', w: '74px', prefix: 'to' }] },
+      local:      { cat: 'variables', label: 'local',        args: [{ key: 'name', def: 'x', w: '56px' }] },
+
+      proc_def:   { cat: 'myblocks',  label: 'define',       args: [{ key: 'name', def: 'STAR', w: '68px' }, { key: 'params', def: ':size', w: '82px', prefix: 'params' }], container: true, hat: true },
+      call:       { cat: 'myblocks',  label: 'call',         args: [{ key: 'name', def: 'STAR', w: '68px' }, { key: 'args', def: '80', w: '92px' }] },
+      output:     { cat: 'myblocks',  label: 'return',       args: [{ key: 'val', def: '0', w: '60px' }] },
+
+      label:      { cat: 'text',      label: 'draw label',   args: [{ key: 'txt', def: 'Hello', w: '88px', type: 'text' }] },
+      print:      { cat: 'text',      label: 'print',        args: [{ key: 'txt', def: 'Hello', w: '88px', type: 'text' }] },
+      raw:        { cat: 'custom',    label: 'logo',         args: [{ key: 'code', def: 'FD 50', w: '130px', type: 'text' }] },
     };
 
     const CAT_COLORS = {
       motion: '#4C97FF',
       pen: '#0FBD8C',
       control: '#FFAB19',
+      variables: '#FF8C1A',
+      myblocks: '#FF6680',
       text: '#9966FF',
       custom: '#64748b',
     };
@@ -2552,14 +2589,16 @@ HT`
       if (def.container) {
         blk.children = Array.isArray(overrides.children) ? overrides.children : [];
       }
+      if (def.elseContainer) {
+        blk.elseChildren = Array.isArray(overrides.elseChildren) ? overrides.elseChildren : [];
+      }
       return blk;
     }
 
     function cloneBlock(blk) {
       const copy = { id: `blk_${nextBlockId++}`, type: blk.type, args: { ...blk.args } };
-      if (Array.isArray(blk.children)) {
-        copy.children = blk.children.map(cloneBlock);
-      }
+      if (Array.isArray(blk.children)) copy.children = blk.children.map(cloneBlock);
+      if (Array.isArray(blk.elseChildren)) copy.elseChildren = blk.elseChildren.map(cloneBlock);
       return copy;
     }
 
@@ -2568,6 +2607,30 @@ HT`
       if (!s) return '""';
       if ((s.startsWith('[') && s.endsWith(']')) || s.startsWith('"') || s.startsWith(':')) return s;
       return /\s/.test(s) ? `[${s}]` : `"${s}`;
+    }
+
+    function formatColorExpr(val) {
+      const s = String(val ?? '').trim();
+      if (!s) return '"#38bdf8';
+      if (s.startsWith('#')) return `"${s}`;
+      if (s.startsWith('"') || s.startsWith('[') || s.startsWith(':') || s.startsWith('(')) return s;
+      // Plain named color like teal, amber, red -> quote it; numbers/expressions stay as-is
+      if (/^[a-zA-Z]+$/.test(s)) return `"${s}`;
+      return s;
+    }
+
+    function formatVarName(val) {
+      const s = String(val ?? '').trim().replace(/^["':]/, '');
+      return s || 'x';
+    }
+
+    function normalizeParams(raw) {
+      return String(raw ?? '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(p => (p.startsWith(':') ? p : `:${p}`))
+        .join(' ');
     }
 
     function blocksToLogo(list, indent = 0) {
@@ -2581,22 +2644,33 @@ HT`
           case 'rt': lines.push(`${pad}RT ${a.a || 0}`); break;
           case 'lt': lines.push(`${pad}LT ${a.a || 0}`); break;
           case 'setxy': lines.push(`${pad}SETXY ${a.x || 0} ${a.y || 0}`); break;
+          case 'setx': lines.push(`${pad}SETX ${a.x || 0}`); break;
+          case 'sety': lines.push(`${pad}SETY ${a.y || 0}`); break;
           case 'seth': lines.push(`${pad}SETH ${a.a || 0}`); break;
           case 'circle': lines.push(`${pad}CIRCLE ${a.r || 0}`); break;
           case 'arc': lines.push(`${pad}ARC ${a.a || 0} ${a.r || 0}`); break;
           case 'home': lines.push(`${pad}HOME`); break;
           case 'pd': lines.push(`${pad}PD`); break;
           case 'pu': lines.push(`${pad}PU`); break;
-          case 'setpc': {
-            const c = String(a.c || '#38bdf8').trim();
-            lines.push(`${pad}SETPC ${c.startsWith('"') ? c : `"${c}`}`);
+          case 'setpc': lines.push(`${pad}SETPC ${formatColorExpr(a.c)}`); break;
+          case 'setpensize': lines.push(`${pad}SETPENSIZE ${a.w || 1}`); break;
+          case 'setbg': lines.push(`${pad}SETBG ${formatColorExpr(a.c)}`); break;
+          case 'filled': {
+            lines.push(`${pad}FILLED ${formatColorExpr(a.c)} [`);
+            const inner = blocksToLogo(blk.children || [], indent + 1);
+            if (inner) lines.push(inner);
+            lines.push(`${pad}]`);
             break;
           }
-          case 'setpensize': lines.push(`${pad}SETPENSIZE ${a.w || 1}`); break;
           case 'cs': lines.push(`${pad}CS`); break;
+          case 'clean': lines.push(`${pad}CLEAN`); break;
           case 'ht': lines.push(`${pad}HT`); break;
           case 'st': lines.push(`${pad}ST`); break;
           case 'wait': lines.push(`${pad}WAIT ${a.t || 0}`); break;
+          case 'stop': lines.push(`${pad}STOP`); break;
+          case 'output': lines.push(`${pad}OUTPUT ${a.val || 0}`); break;
+          case 'make': lines.push(`${pad}MAKE "${formatVarName(a.name)} ${a.val || 0}`); break;
+          case 'local': lines.push(`${pad}LOCAL "${formatVarName(a.name)}`); break;
           case 'label': lines.push(`${pad}LABEL ${formatLogoStringArg(a.txt)}`); break;
           case 'print': lines.push(`${pad}PRINT ${formatLogoStringArg(a.txt)}`); break;
           case 'repeat': {
@@ -2604,6 +2678,57 @@ HT`
             const inner = blocksToLogo(blk.children || [], indent + 1);
             if (inner) lines.push(inner);
             lines.push(`${pad}]`);
+            break;
+          }
+          case 'if': {
+            lines.push(`${pad}IF ${a.cond || 'TRUE'} [`);
+            const inner = blocksToLogo(blk.children || [], indent + 1);
+            if (inner) lines.push(inner);
+            lines.push(`${pad}]`);
+            break;
+          }
+          case 'ifelse': {
+            lines.push(`${pad}IFELSE ${a.cond || 'TRUE'} [`);
+            const thenInner = blocksToLogo(blk.children || [], indent + 1);
+            if (thenInner) lines.push(thenInner);
+            lines.push(`${pad}] [`);
+            const elseInner = blocksToLogo(blk.elseChildren || [], indent + 1);
+            if (elseInner) lines.push(elseInner);
+            lines.push(`${pad}]`);
+            break;
+          }
+          case 'for': {
+            const v = formatVarName(a.v || 'i');
+            const stepPart = String(a.step ?? '').trim();
+            const hdr = stepPart && stepPart !== '1'
+              ? `[${v} ${a.start || 1} ${a.end || 10} ${stepPart}]`
+              : `[${v} ${a.start || 1} ${a.end || 10}]`;
+            lines.push(`${pad}FOR ${hdr} [`);
+            const inner = blocksToLogo(blk.children || [], indent + 1);
+            if (inner) lines.push(inner);
+            lines.push(`${pad}]`);
+            break;
+          }
+          case 'while': {
+            lines.push(`${pad}WHILE [${a.cond || 'FALSE'}] [`);
+            const inner = blocksToLogo(blk.children || [], indent + 1);
+            if (inner) lines.push(inner);
+            lines.push(`${pad}]`);
+            break;
+          }
+          case 'proc_def': {
+            const pname = String(a.name || 'MYPROC').trim().toUpperCase().replace(/\s+/g, '_');
+            const pstr = normalizeParams(a.params);
+            lines.push(`${pad}TO ${pname}${pstr ? ' ' + pstr : ''}`);
+            const inner = blocksToLogo(blk.children || [], indent + 1);
+            if (inner) lines.push(inner);
+            lines.push(`${pad}END`);
+            break;
+          }
+          case 'call': {
+            const cname = String(a.name || '').trim().toUpperCase();
+            const cargs = String(a.args || '').trim();
+            if (cname) lines.push(`${pad}${cname}${cargs ? ' ' + cargs : ''}`);
             break;
           }
           case 'raw':
@@ -2623,102 +2748,196 @@ HT`
         orange: '#f97316', purple: '#a855f7', pink: '#ec4899', cyan: '#06b6d4',
         white: '#ffffff', black: '#000000', gray: '#64748b', grey: '#64748b',
         gold: '#eab308', amber: '#f59e0b', lime: '#84cc16', teal: '#14b8a6',
-        sky: '#38bdf8', magenta: '#d946ef', brown: '#92400e'
+        sky: '#38bdf8', magenta: '#d946ef', brown: '#92400e', coral: '#fb7185',
+        indigo: '#6366f1', violet: '#8b5cf6', emerald: '#10b981', crimson: '#dc2626',
+        navy: '#1e3a8a', maroon: '#881337', tan: '#d2b48c', slate: '#64748b',
+        rose: '#f43f5e'
       };
-      return named[s.toLowerCase()] || '#38bdf8';
+      if (named[s.toLowerCase()]) return named[s.toLowerCase()];
+      const rgb = s.match(/^\[\s*(\d+)\s+(\d+)\s+(\d+)\s*\]$/);
+      if (rgb) {
+        const hex = (n) => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0');
+        return `#${hex(rgb[1])}${hex(rgb[2])}${hex(rgb[3])}`;
+      }
+      if (/^\d+$/.test(s) && typeof LOGO_PALETTE !== 'undefined') {
+        const c = LOGO_PALETTE[Number(s) % LOGO_PALETTE.length];
+        if (c && /^#[0-9a-fA-F]{6}$/.test(c)) return c;
+      }
+      return '#38bdf8';
+    }
+
+    function exprToLogo(node, wrapBinop = false) {
+      if (!node) return '';
+      switch (node.type) {
+        case 'LITERAL': {
+          if (typeof node.value === 'boolean') return node.value ? 'TRUE' : 'FALSE';
+          if (typeof node.value === 'number') return String(node.value);
+          return `"${node.value}`;
+        }
+        case 'VAR':
+          return `:${node.name}`;
+        case 'LIST':
+          return `[${node.items.map(it => {
+            if (it.type === 'LITERAL' && typeof it.value === 'string') return it.value;
+            return exprToLogo(it, false);
+          }).join(' ')}]`;
+        case 'UNARY': {
+          const inner = exprToLogo(node.arg, true);
+          return node.op === 'NOT' ? `NOT ${inner}` : `${node.op}${inner}`;
+        }
+        case 'BINOP': {
+          const l = exprToLogo(node.left, node.left.type === 'BINOP');
+          const r = exprToLogo(node.right, node.right.type === 'BINOP');
+          const out = `${l} ${node.op} ${r}`;
+          return wrapBinop ? `(${out})` : out;
+        }
+        case 'FUNC': {
+          if (!node.args || node.args.length === 0) return node.name;
+          const a = node.args.map(x => exprToLogo(x, true)).join(' ');
+          return `${node.name} ${a}`;
+        }
+        case 'CALL': {
+          const a = (node.args || []).map(x => exprToLogo(x, true)).join(' ');
+          return a ? `${node.name} ${a}` : node.name;
+        }
+        default:
+          return '';
+      }
+    }
+
+    function astToBlocks(stmts) {
+      const out = [];
+      for (const st of stmts) {
+        switch (st.type) {
+          case 'PROC_DEF':
+            out.push(makeBlock('proc_def', {
+              name: st.name,
+              params: (st.params || []).map(p => `:${p}`).join(' '),
+              children: astToBlocks(st.body || [])
+            }));
+            break;
+          case 'REPEAT':
+            out.push(makeBlock('repeat', {
+              n: exprToLogo(st.count, false),
+              children: astToBlocks(st.body || [])
+            }));
+            break;
+          case 'FOR':
+            out.push(makeBlock('for', {
+              v: st.varName,
+              start: exprToLogo(st.start, false),
+              end: exprToLogo(st.end, false),
+              step: st.step ? exprToLogo(st.step, false) : '1',
+              children: astToBlocks(st.body || [])
+            }));
+            break;
+          case 'IF':
+            if (st.elseBody) {
+              out.push(makeBlock('ifelse', {
+                cond: exprToLogo(st.cond, false),
+                children: astToBlocks(st.thenBody || []),
+                elseChildren: astToBlocks(st.elseBody || [])
+              }));
+            } else {
+              out.push(makeBlock('if', {
+                cond: exprToLogo(st.cond, false),
+                children: astToBlocks(st.thenBody || [])
+              }));
+            }
+            break;
+          case 'WHILE':
+            out.push(makeBlock('while', {
+              cond: exprToLogo(st.cond, false),
+              children: astToBlocks(st.body || [])
+            }));
+            break;
+          case 'FILLED':
+            out.push(makeBlock('filled', {
+              c: exprToLogo(st.color, false),
+              children: astToBlocks(st.body || [])
+            }));
+            break;
+          case 'CALL':
+            out.push(makeBlock('call', {
+              name: st.name,
+              args: (st.args || []).map(x => exprToLogo(x, true)).join(' ')
+            }));
+            break;
+          case 'CMD': {
+            const n = st.name;
+            const a = st.args || [];
+            const arg0 = exprToLogo(a[0], false);
+            const arg0Wrapped = exprToLogo(a[0], true);
+            const arg1Wrapped = exprToLogo(a[1], true);
+
+            if (n === 'FD' || n === 'FORWARD') out.push(makeBlock('fd', { n: arg0 }));
+            else if (n === 'BK' || n === 'BACK') out.push(makeBlock('bk', { n: arg0 }));
+            else if (n === 'RT' || n === 'RIGHT') out.push(makeBlock('rt', { a: arg0 }));
+            else if (n === 'LT' || n === 'LEFT') out.push(makeBlock('lt', { a: arg0 }));
+            else if (n === 'SETXY') out.push(makeBlock('setxy', { x: arg0Wrapped, y: arg1Wrapped }));
+            else if (n === 'SETX') out.push(makeBlock('setx', { x: arg0 }));
+            else if (n === 'SETY') out.push(makeBlock('sety', { y: arg0 }));
+            else if (n === 'SETH' || n === 'SETHEADING') out.push(makeBlock('seth', { a: arg0 }));
+            else if (n === 'HOME') out.push(makeBlock('home'));
+            else if (n === 'CIRCLE') out.push(makeBlock('circle', { r: arg0 }));
+            else if (n === 'ARC') out.push(makeBlock('arc', { a: arg0Wrapped, r: arg1Wrapped }));
+            else if (n === 'PD' || n === 'PENDOWN') out.push(makeBlock('pd'));
+            else if (n === 'PU' || n === 'PENUP') out.push(makeBlock('pu'));
+            else if (n === 'SETPC' || n === 'SETPENCOLOR' || n === 'SETCOLOR') out.push(makeBlock('setpc', { c: arg0 }));
+            else if (n === 'SETPENSIZE' || n === 'SETWIDTH') out.push(makeBlock('setpensize', { w: arg0 }));
+            else if (n === 'SETBG' || n === 'SETSCREENCOLOR') out.push(makeBlock('setbg', { c: arg0 }));
+            else if (n === 'CS' || n === 'CLEARSCREEN') out.push(makeBlock('cs'));
+            else if (n === 'CLEAN') out.push(makeBlock('clean'));
+            else if (n === 'HT' || n === 'HIDETURTLE') out.push(makeBlock('ht'));
+            else if (n === 'ST' || n === 'SHOWTURTLE') out.push(makeBlock('st'));
+            else if (n === 'WAIT') out.push(makeBlock('wait', { t: arg0 }));
+            else if (n === 'STOP') out.push(makeBlock('stop'));
+            else if (n === 'OUTPUT' || n === 'OP') out.push(makeBlock('output', { val: arg0 }));
+            else if (n === 'MAKE') {
+              const vname = a[0] && a[0].type === 'LITERAL' ? String(a[0].value) : arg0.replace(/^"/, '');
+              out.push(makeBlock('make', { name: vname, val: exprToLogo(a[1], false) }));
+            }
+            else if (n === 'LOCAL') {
+              const vname = a[0] && a[0].type === 'LITERAL' ? String(a[0].value) : arg0.replace(/^"/, '');
+              out.push(makeBlock('local', { name: vname }));
+            }
+            else if (n === 'LABEL') {
+              const txt = a[0] && a[0].type === 'LITERAL' ? String(a[0].value)
+                : a[0] && a[0].type === 'LIST' ? a[0].items.map(it => it.type === 'LITERAL' ? String(it.value) : exprToLogo(it)).join(' ')
+                : arg0;
+              out.push(makeBlock('label', { txt }));
+            }
+            else if (n === 'PRINT' || n === 'PR') {
+              const txt = a[0] && a[0].type === 'LITERAL' ? String(a[0].value)
+                : a[0] && a[0].type === 'LIST' ? a[0].items.map(it => it.type === 'LITERAL' ? String(it.value) : exprToLogo(it)).join(' ')
+                : arg0;
+              out.push(makeBlock('print', { txt }));
+            }
+            else {
+              const argStr = a.map(x => exprToLogo(x, true)).join(' ');
+              out.push(makeBlock('raw', { code: argStr ? `${n} ${argStr}` : n }));
+            }
+            break;
+          }
+        }
+      }
+      return out;
     }
 
     function logoToBlocks(code) {
-      const lines = String(code || '').split(/\r?\n/);
-      const root = [];
-      const stack = [root];
-      let i = 0;
-
-      while (i < lines.length) {
-        const rawLine = lines[i];
-        const trimmed = rawLine.replace(/;.*$/, '').trim();
-        i++;
-        if (!trimmed) continue;
-
-        const currentList = stack[stack.length - 1];
-
-        // If inside a procedure definition (TO ... END), capture as a single raw block
-        if (/^TO\b/i.test(trimmed)) {
-          const procLines = [rawLine.trim()];
-          while (i < lines.length) {
-            const nextL = lines[i++];
-            procLines.push(nextL.trimEnd());
-            if (/^\s*END\b/i.test(nextL)) break;
-          }
-          currentList.push(makeBlock('raw', { code: procLines.join('\n') }));
-          continue;
-        }
-
-        if (trimmed === ']') {
-          if (stack.length > 1) stack.pop();
-          continue;
-        }
-
-        // REPEAT n [ ... ] (single line or opening line)
-        const repOpen = trimmed.match(/^REPEAT\s+(.+?)\s*\[(.*)$/i);
-        if (repOpen) {
-          const countExpr = repOpen[1].trim();
-          const rest = repOpen[2].trim();
-          const blk = makeBlock('repeat', { n: countExpr, children: [] });
-          currentList.push(blk);
-          if (rest) {
-            if (rest.endsWith(']')) {
-              const innerText = rest.slice(0, -1).trim();
-              if (innerText) {
-                blk.children.push(...logoToBlocks(innerText));
-              }
-            } else {
-              stack.push(blk.children);
-              blk.children.push(...logoToBlocks(rest));
-            }
-          } else {
-            stack.push(blk.children);
-          }
-          continue;
-        }
-
-        const upper = trimmed.toUpperCase();
-        const parts = trimmed.split(/\s+/);
-        const cmd = parts[0].toUpperCase();
-        const rest = trimmed.slice(parts[0].length).trim();
-
-        if (cmd === 'FD' || cmd === 'FORWARD') currentList.push(makeBlock('fd', { n: rest }));
-        else if (cmd === 'BK' || cmd === 'BACK') currentList.push(makeBlock('bk', { n: rest }));
-        else if (cmd === 'RT' || cmd === 'RIGHT') currentList.push(makeBlock('rt', { a: rest }));
-        else if (cmd === 'LT' || cmd === 'LEFT') currentList.push(makeBlock('lt', { a: rest }));
-        else if (cmd === 'SETH' || cmd === 'SETHEADING') currentList.push(makeBlock('seth', { a: rest }));
-        else if (cmd === 'SETXY' && parts.length === 3) currentList.push(makeBlock('setxy', { x: parts[1], y: parts[2] }));
-        else if (cmd === 'CIRCLE') currentList.push(makeBlock('circle', { r: rest }));
-        else if (cmd === 'ARC' && parts.length === 3) currentList.push(makeBlock('arc', { a: parts[1], r: parts[2] }));
-        else if (upper === 'HOME') currentList.push(makeBlock('home'));
-        else if (upper === 'PD' || upper === 'PENDOWN') currentList.push(makeBlock('pd'));
-        else if (upper === 'PU' || upper === 'PENUP') currentList.push(makeBlock('pu'));
-        else if (cmd === 'SETPC' || cmd === 'SETPENCOLOR' || cmd === 'SETCOLOR') {
-          currentList.push(makeBlock('setpc', { c: normalizeColorForPicker(rest) }));
-        }
-        else if (cmd === 'SETPENSIZE' || cmd === 'SETWIDTH') currentList.push(makeBlock('setpensize', { w: rest }));
-        else if (upper === 'CS' || upper === 'CLEARSCREEN') currentList.push(makeBlock('cs'));
-        else if (upper === 'HT' || upper === 'HIDETURTLE') currentList.push(makeBlock('ht'));
-        else if (upper === 'ST' || upper === 'SHOWTURTLE') currentList.push(makeBlock('st'));
-        else if (cmd === 'WAIT') currentList.push(makeBlock('wait', { t: rest }));
-        else if (cmd === 'LABEL') {
-          const txt = rest.startsWith('[') && rest.endsWith(']') ? rest.slice(1, -1) : rest.replace(/^"/, '');
-          currentList.push(makeBlock('label', { txt }));
-        }
-        else if (cmd === 'PRINT' || cmd === 'PR') {
-          const txt = rest.startsWith('[') && rest.endsWith(']') ? rest.slice(1, -1) : rest.replace(/^"/, '');
-          currentList.push(makeBlock('print', { txt }));
-        }
-        else {
-          currentList.push(makeBlock('raw', { code: trimmed }));
-        }
+      const src = String(code || '').trim();
+      if (!src) return [];
+      try {
+        const ast = parse(src);
+        return astToBlocks(ast);
+      } catch {
+        // Graceful fallback if user switches tabs while typing incomplete code
+        return src
+          .split(/\r?\n/)
+          .map(l => l.replace(/;.*$/, '').trim())
+          .filter(Boolean)
+          .map(l => makeBlock('raw', { code: l }));
       }
-      return root;
     }
 
     function syncEditorFromBlocks(triggerAutoRun = true) {
@@ -2744,14 +2963,21 @@ HT`
           const found = findBlockAndParent(list[i].children, id);
           if (found) return found;
         }
+        if (list[i].elseChildren) {
+          const found = findBlockAndParent(list[i].elseChildren, id);
+          if (found) return found;
+        }
       }
       return null;
     }
 
     function isDescendant(parentBlk, targetId) {
-      if (!parentBlk.children) return false;
-      for (const ch of parentBlk.children) {
-        if (ch.id === targetId || isDescendant(ch, targetId)) return true;
+      if (!targetId) return false;
+      for (const branch of [parentBlk.children, parentBlk.elseChildren]) {
+        if (!branch) continue;
+        for (const ch of branch) {
+          if (ch.id === targetId || isDescendant(ch, targetId)) return true;
+        }
       }
       return false;
     }
@@ -2764,7 +2990,6 @@ HT`
       } else if (payload.kind === 'move') {
         const found = findBlockAndParent(scratchBlocks, payload.id);
         if (!found) return;
-        // Prevent dropping a repeat block inside itself
         if (found.block.id === payload.targetOwnerId || isDescendant(found.block, payload.targetOwnerId)) return;
         const [moved] = found.list.splice(found.index, 1);
         let insertIdx = index;
@@ -2792,8 +3017,10 @@ HT`
           btn.draggable = true;
           btn.className = 'scratch-palette-block';
           btn.style.backgroundColor = cat.color;
-          const argPreview = def.args.map(a => a.type === 'color' ? '●' : `[${a.def}]`).join(' ');
-          btn.innerHTML = `<span class="truncate">${def.label}${argPreview ? ' ' + argPreview : ''}</span>`;
+          const labelText = type === 'ifelse'
+            ? 'if / else'
+            : `${def.label}${def.args.length ? ' ' + def.args.slice(0, 2).map(a => a.type === 'colorExpr' ? '●' : `[${a.def}]`).join(' ') : ''}`;
+          btn.innerHTML = `<span class="truncate">${labelText}</span>`;
           btn.title = `Click to add or drag "${def.label}"`;
 
           btn.addEventListener('click', () => {
@@ -2815,6 +3042,27 @@ HT`
       }
     }
 
+    function attachDropBranch(bodyEl, childList, ownerId) {
+      bodyEl.addEventListener('dragover', (e) => {
+        if (!dragPayload) return;
+        e.preventDefault();
+        e.stopPropagation();
+        bodyEl.classList.add('drag-over');
+      });
+      bodyEl.addEventListener('dragleave', (e) => {
+        if (!bodyEl.contains(e.relatedTarget)) bodyEl.classList.remove('drag-over');
+      });
+      bodyEl.addEventListener('drop', (e) => {
+        if (!dragPayload) return;
+        e.preventDefault();
+        e.stopPropagation();
+        bodyEl.classList.remove('drag-over');
+        insertIntoList(childList, childList.length, { ...dragPayload, targetOwnerId: ownerId });
+        dragPayload = null;
+      });
+      renderBlockList(childList, bodyEl, ownerId);
+    }
+
     function renderBlockList(list, containerEl, ownerId = null) {
       containerEl.innerHTML = '';
       if (list.length === 0) {
@@ -2829,7 +3077,7 @@ HT`
         const color = CAT_COLORS[def.cat] || CAT_COLORS.custom;
 
         const wrap = document.createElement('div');
-        wrap.className = 'scratch-block mb-1.5';
+        wrap.className = `scratch-block mb-1.5${def.hat ? ' scratch-hat' : ''}`;
         wrap.style.backgroundColor = color;
 
         const row = document.createElement('div');
@@ -2846,7 +3094,6 @@ HT`
         });
         row.addEventListener('dragend', () => { dragPayload = null; });
 
-        // Allow dropping before this block
         wrap.addEventListener('dragover', (e) => {
           if (!dragPayload) return;
           e.preventDefault();
@@ -2875,24 +3122,58 @@ HT`
             p.textContent = arg.prefix;
             row.appendChild(p);
           }
-          const inp = document.createElement('input');
-          if (arg.type === 'color') {
-            inp.type = 'color';
-            inp.className = 'scratch-color-input';
-            inp.value = normalizeColorForPicker(blk.args[arg.key]);
+
+          if (arg.type === 'colorExpr') {
+            const swatch = document.createElement('input');
+            swatch.type = 'color';
+            swatch.className = 'scratch-color-input';
+            swatch.value = normalizeColorForPicker(blk.args[arg.key]);
+            swatch.title = 'Pick a color';
+
+            const txt = document.createElement('input');
+            txt.type = 'text';
+            txt.className = 'scratch-input';
+            txt.style.width = arg.w || '88px';
+            txt.value = blk.args[arg.key] ?? arg.def;
+            txt.title = 'Color name, #hex, [r g b], or Logo expression';
+
+            swatch.addEventListener('mousedown', (e) => e.stopPropagation());
+            swatch.addEventListener('dragstart', (e) => e.preventDefault());
+            swatch.addEventListener('input', (e) => {
+              const quoted = `"${e.target.value}`;
+              blk.args[arg.key] = quoted;
+              txt.value = quoted;
+              syncEditorFromBlocks(true);
+            });
+
+            txt.addEventListener('mousedown', (e) => e.stopPropagation());
+            txt.addEventListener('dragstart', (e) => e.preventDefault());
+            txt.addEventListener('input', (e) => {
+              blk.args[arg.key] = e.target.value;
+              swatch.value = normalizeColorForPicker(e.target.value);
+              syncEditorFromBlocks(true);
+            });
+
+            row.appendChild(swatch);
+            row.appendChild(txt);
           } else {
+            const inp = document.createElement('input');
             inp.type = 'text';
             inp.className = 'scratch-input';
-            inp.style.width = arg.w || '46px';
-            inp.value = blk.args[arg.key] ?? arg.def;
+            const valStr = String(blk.args[arg.key] ?? arg.def);
+            const autoW = Math.min(170, Math.max(parseInt(arg.w || '46', 10), valStr.length * 7 + 16));
+            inp.style.width = `${autoW}px`;
+            inp.value = valStr;
+            inp.addEventListener('mousedown', (e) => e.stopPropagation());
+            inp.addEventListener('dragstart', (e) => e.preventDefault());
+            inp.addEventListener('input', (e) => {
+              blk.args[arg.key] = e.target.value;
+              const nextW = Math.min(170, Math.max(parseInt(arg.w || '46', 10), e.target.value.length * 7 + 16));
+              e.target.style.width = `${nextW}px`;
+              syncEditorFromBlocks(true);
+            });
+            row.appendChild(inp);
           }
-          inp.addEventListener('mousedown', (e) => e.stopPropagation());
-          inp.addEventListener('dragstart', (e) => e.preventDefault());
-          inp.addEventListener('input', (e) => {
-            blk.args[arg.key] = e.target.value;
-            syncEditorFromBlocks(true);
-          });
-          row.appendChild(inp);
 
           if (arg.suffix) {
             const s = document.createElement('span');
@@ -2945,25 +3226,20 @@ HT`
         if (def.container) {
           const body = document.createElement('div');
           body.className = 'scratch-c-body scratch-drop-zone';
-          body.addEventListener('dragover', (e) => {
-            if (!dragPayload) return;
-            e.preventDefault();
-            e.stopPropagation();
-            body.classList.add('drag-over');
-          });
-          body.addEventListener('dragleave', (e) => {
-            if (!body.contains(e.relatedTarget)) body.classList.remove('drag-over');
-          });
-          body.addEventListener('drop', (e) => {
-            if (!dragPayload) return;
-            e.preventDefault();
-            e.stopPropagation();
-            body.classList.remove('drag-over');
-            insertIntoList(blk.children, blk.children.length, { ...dragPayload, targetOwnerId: blk.id });
-            dragPayload = null;
-          });
-          renderBlockList(blk.children, body, blk.id);
+          attachDropBranch(body, blk.children, blk.id);
           wrap.appendChild(body);
+
+          if (def.elseContainer) {
+            const mid = document.createElement('div');
+            mid.className = 'scratch-c-mid';
+            mid.textContent = 'else';
+            wrap.appendChild(mid);
+
+            const elseBody = document.createElement('div');
+            elseBody.className = 'scratch-c-body scratch-drop-zone';
+            attachDropBranch(elseBody, blk.elseChildren, blk.id);
+            wrap.appendChild(elseBody);
+          }
 
           const footer = document.createElement('div');
           footer.className = 'scratch-c-footer';
