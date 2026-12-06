@@ -312,6 +312,13 @@
             <span id="auto-rerun-status" class="text-[var(--muted-foreground)] font-mono hidden sm:inline"></span>
           </div>
           <div class="flex items-center gap-1.5">
+            <input id="file-load-input" type="file" accept=".logo,.txt,text/plain" class="hidden" />
+            <button id="btn-save-file" type="button" title="Save code to a local .logo file" class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+              Save
+            </button>
+            <button id="btn-load-file" type="button" title="Load code from a local .logo or .txt file" class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+              Load
+            </button>
             <button id="btn-copy" type="button" class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
               Copy
             </button>
@@ -2233,6 +2240,53 @@ HT`
       a.href = url; a.download = 'logo-drawing.png';
       a.click();
       showStatus('Exported PNG');
+    });
+
+    // Save & Load local Logo code files
+    const fileLoadInput = document.getElementById('file-load-input');
+    async function loadCodeFromFile(file) {
+      if (!file) return;
+      const text = await file.text();
+      editorEl.value = text;
+      updateLineNumbers();
+      if (typeof cancelAutoRerun === 'function') cancelAutoRerun();
+      document.getElementById('preset-select').value = '';
+      runCode();
+      showStatus(`Loaded ${file.name}`);
+    }
+
+    document.getElementById('btn-save-file').addEventListener('click', () => {
+      const blob = new Blob([editorEl.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'logo-program.logo';
+      a.click();
+      URL.revokeObjectURL(url);
+      showStatus('Saved logo-program.logo');
+    });
+
+    document.getElementById('btn-load-file').addEventListener('click', () => {
+      fileLoadInput.click();
+    });
+
+    fileLoadInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      await loadCodeFromFile(file);
+      e.target.value = '';
+    });
+
+    editorEl.addEventListener('dragover', (e) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+        e.preventDefault();
+      }
+    });
+    editorEl.addEventListener('drop', async (e) => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) {
+        e.preventDefault();
+        await loadCodeFromFile(file);
+      }
     });
 
     // Canvas drag-to-pan & wheel-to-zoom
