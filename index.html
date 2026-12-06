@@ -128,6 +128,34 @@
       overflow: hidden;
       touch-action: none;
     }
+    :root {
+      --blk-motion: #1f446e;
+      --blk-pen: #175449;
+      --blk-control: #6e4e1a;
+      --blk-variables: #6e3d1c;
+      --blk-myblocks: #682b47;
+      --blk-text: #45336b;
+      --blk-custom: #334155;
+      --blk-fg: #e8eef5;
+      --blk-border: rgba(255, 255, 255, 0.11);
+      --blk-input-bg: rgba(10, 15, 22, 0.48);
+      --blk-input-fg: #e8eef5;
+      --blk-input-border: rgba(255, 255, 255, 0.16);
+    }
+    :root.light {
+      --blk-motion: #3b76bd;
+      --blk-pen: #178a71;
+      --blk-control: #c2841d;
+      --blk-variables: #c76926;
+      --blk-myblocks: #bc4b76;
+      --blk-text: #7455b5;
+      --blk-custom: #64748b;
+      --blk-fg: #ffffff;
+      --blk-border: rgba(0, 0, 0, 0.08);
+      --blk-input-bg: rgba(255, 255, 255, 0.92);
+      --blk-input-fg: #0f172a;
+      --blk-input-border: rgba(0, 0, 0, 0.12);
+    }
     .scratch-workspace-bg {
       background-image: radial-gradient(var(--border) 1px, transparent 1px);
       background-size: 16px 16px;
@@ -140,24 +168,26 @@
       text-align: left;
       padding: 5px 8px;
       border-radius: 6px;
+      border: 1px solid var(--blk-border);
       font-size: 11.5px;
       font-weight: 600;
-      color: #ffffff;
+      color: var(--blk-fg);
       cursor: grab;
       user-select: none;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 1px 2px rgba(0,0,0,0.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 1px 2px rgba(0,0,0,0.22);
       transition: transform 100ms ease, filter 120ms ease;
     }
-    .scratch-palette-block:hover { filter: brightness(1.07); }
+    .scratch-palette-block:hover { filter: brightness(1.12); }
     .scratch-palette-block:active { transform: scale(0.97); cursor: grabbing; }
     .scratch-block {
       position: relative;
       border-radius: 8px;
-      color: #ffffff;
+      border: 1px solid var(--blk-border);
+      color: var(--blk-fg);
       font-size: 12px;
       font-weight: 600;
       user-select: none;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 3px rgba(0,0,0,0.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 2px 4px rgba(0,0,0,0.24);
     }
     .scratch-block-row {
       display: flex;
@@ -172,8 +202,8 @@
       margin-left: 14px;
       padding: 4px 6px 4px 8px;
       min-height: 30px;
-      border-left: 4px solid rgba(0,0,0,0.18);
-      background: rgba(15, 23, 42, 0.14);
+      border-left: 3px solid rgba(0,0,0,0.24);
+      background: rgba(10, 15, 22, 0.28);
       border-radius: 0 0 0 6px;
     }
     .scratch-c-mid {
@@ -181,23 +211,24 @@
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.02em;
-      color: rgba(255,255,255,0.95);
+      color: var(--blk-fg);
+      opacity: 0.9;
     }
     .scratch-c-footer {
-      height: 12px;
-      border-radius: 0 0 8px 8px;
-      opacity: 0.95;
+      height: 10px;
+      border-radius: 0 0 7px 7px;
+      opacity: 0.9;
     }
     .scratch-hat {
       border-top-left-radius: 16px;
       border-top-right-radius: 16px;
     }
     .scratch-input {
-      background: rgba(255,255,255,0.94);
-      color: #0f172a;
-      border: 1px solid rgba(0,0,0,0.12);
+      background: var(--blk-input-bg);
+      color: var(--blk-input-fg);
+      border: 1px solid var(--blk-input-border);
       border-radius: 9999px;
-      padding: 1px 6px;
+      padding: 1px 7px;
       font-size: 11px;
       font-weight: 600;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -207,13 +238,13 @@
       outline: none;
     }
     .scratch-input:focus {
-      box-shadow: 0 0 0 2px rgba(255,255,255,0.65);
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.45);
     }
     .scratch-color-input {
-      width: 24px;
-      height: 20px;
+      width: 22px;
+      height: 18px;
       padding: 0;
-      border: 1.5px solid rgba(255,255,255,0.85);
+      border: 1.5px solid rgba(255,255,255,0.45);
       border-radius: 9999px;
       background: transparent;
       cursor: pointer;
@@ -2499,12 +2530,12 @@ HT`
     // 9b. Scratch-Logo Visual Block Editor (AST-backed)
     // =========================================================================
     const SCRATCH_CATEGORIES = [
-      { id: 'motion',    name: 'Motion',    color: '#4C97FF' },
-      { id: 'pen',       name: 'Pen',       color: '#0FBD8C' },
-      { id: 'control',   name: 'Control',   color: '#FFAB19' },
-      { id: 'variables', name: 'Variables', color: '#FF8C1A' },
-      { id: 'myblocks',  name: 'My Blocks', color: '#FF6680' },
-      { id: 'text',      name: 'Text',      color: '#9966FF' },
+      { id: 'motion',    name: 'Motion',    color: 'var(--blk-motion)' },
+      { id: 'pen',       name: 'Pen',       color: 'var(--blk-pen)' },
+      { id: 'control',   name: 'Control',   color: 'var(--blk-control)' },
+      { id: 'variables', name: 'Variables', color: 'var(--blk-variables)' },
+      { id: 'myblocks',  name: 'My Blocks', color: 'var(--blk-myblocks)' },
+      { id: 'text',      name: 'Text',      color: 'var(--blk-text)' },
     ];
 
     const SCRATCH_DEFS = {
@@ -2557,13 +2588,13 @@ HT`
     };
 
     const CAT_COLORS = {
-      motion: '#4C97FF',
-      pen: '#0FBD8C',
-      control: '#FFAB19',
-      variables: '#FF8C1A',
-      myblocks: '#FF6680',
-      text: '#9966FF',
-      custom: '#64748b',
+      motion: 'var(--blk-motion)',
+      pen: 'var(--blk-pen)',
+      control: 'var(--blk-control)',
+      variables: 'var(--blk-variables)',
+      myblocks: 'var(--blk-myblocks)',
+      text: 'var(--blk-text)',
+      custom: 'var(--blk-custom)',
     };
 
     let editorMode = 'code';
