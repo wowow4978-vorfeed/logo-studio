@@ -1,0 +1,2355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logo Studio — Interactive Turtle Graphics</title>
+  <meta name="description" content="Write Logo code and watch the turtle draw it live. Interactive turtle graphics in your browser." />
+  <meta property="og:title" content="Logo Studio — Interactive Turtle Graphics" />
+  <meta property="og:description" content="Write Logo code and watch the turtle draw it live." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    // Apply light/dark theme before paint, following the OS preference.
+    (function () {
+      var mq = window.matchMedia('(prefers-color-scheme: light)');
+      function apply() {
+        document.documentElement.classList.toggle('light', mq.matches);
+        document.documentElement.classList.toggle('dark', !mq.matches);
+        window.dispatchEvent(new Event('themechange'));
+      }
+      apply();
+      mq.addEventListener('change', apply);
+    })();
+  </script>
+  <style>
+    /* Theme tokens (dark default) */
+    :root {
+      --background: #0f1419;
+      --content: #141a21;
+      --card: #182029;
+      --sidebar: #141a21;
+      --card-border: #26303b;
+      --border: #2a3542;
+      --foreground: #e6edf3;
+      --muted-foreground: #8b98a5;
+      --placeholder: #5f6b78;
+      --code-foreground: #e6edf3;
+      --primary: #2dd4bf;
+      --primary-foreground: #04201c;
+      --secondary: #222c37;
+      --secondary-foreground: #e6edf3;
+      --accent: #222c37;
+      --link: #5eead4;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --error: #f87171;
+      color-scheme: dark;
+    }
+    :root.light {
+      --background: #f7f8fa;
+      --content: #f1f3f6;
+      --card: #ffffff;
+      --sidebar: #f1f3f6;
+      --card-border: #e3e7ec;
+      --border: #dde2e8;
+      --foreground: #14181f;
+      --muted-foreground: #5b6672;
+      --placeholder: #9aa4af;
+      --code-foreground: #14181f;
+      --primary: #0d9488;
+      --primary-foreground: #ffffff;
+      --secondary: #eef1f4;
+      --secondary-foreground: #14181f;
+      --accent: #eef1f4;
+      --link: #0f766e;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-size: 14px;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
+    }
+
+    .editor-wrap {
+      display: grid;
+      grid-template-columns: 38px 1fr;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .line-numbers {
+      user-select: none;
+      text-align: right;
+      padding: 10px 8px 10px 4px;
+      overflow: hidden;
+      white-space: pre;
+      opacity: 0.55;
+    }
+    #logo-code-editor {
+      width: 100%;
+      height: 100%;
+      resize: none;
+      border: 0;
+      outline: none;
+      padding: 10px 12px 10px 8px;
+      background: transparent;
+      color: var(--code-foreground, var(--foreground));
+      font-family: inherit;
+      font-size: inherit;
+      line-height: inherit;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+    .chip-btn {
+      transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+    .chip-btn:active { transform: scale(0.97); }
+    .canvas-stage {
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased lg:h-screen lg:overflow-hidden flex flex-col">
+
+  <!-- Top Header -->
+  <header class="border-b border-[var(--border)] bg-[var(--card)] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-7 h-7 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 3 20 19 12 15 4 19 12 3"></polygon>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm font-semibold tracking-tight leading-tight truncate">Logo Studio</h1>
+        <p class="text-xs text-[var(--muted-foreground)] leading-tight truncate">Interactive Turtle Graphics</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <label class="sr-only" for="preset-select">Load Preset</label>
+      <select id="preset-select" title="Load example preset" class="text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1.5 outline-none focus:border-[var(--primary)]">
+        <option value="">Examples…</option>
+        <option value="fractalTree">Fractal Tree</option>
+        <option value="rainbowSpiral">Rainbow Spiral</option>
+        <option value="kochSnowflake">Koch Snowflake</option>
+        <option value="spirograph">Geometric Spirograph</option>
+        <option value="flower">12-Petal Flower</option>
+        <option value="sierpinski">Sierpinski Triangle</option>
+        <option value="house">Cozy House</option>
+        <option value="starburst">Golden Starburst</option>
+      </select>
+
+      <button id="btn-docs" type="button" title="Toggle Logo reference" class="chip-btn text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+        Reference
+      </button>
+      <button id="btn-export-svg" type="button" title="Download SVG vector" class="chip-btn text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+        SVG
+      </button>
+      <button id="btn-export-png" type="button" title="Download PNG image" class="chip-btn text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+        PNG
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible Quick Reference Drawer -->
+  <section id="docs-drawer" class="hidden border-b border-[var(--border)] bg-[var(--card)] px-3 py-2.5 text-xs">
+    <div class="flex items-center justify-between mb-2">
+      <span class="font-semibold">Logo Quick Reference &amp; Automation API</span>
+      <button id="btn-close-docs" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Close</button>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[var(--muted-foreground)]">
+      <div>
+        <div class="font-medium text-[var(--foreground)] mb-1">Motion</div>
+        <div class="font-mono space-y-0.5">
+          <div>FD / FORWARD n</div>
+          <div>BK / BACK n</div>
+          <div>RT / RIGHT deg</div>
+          <div>LT / LEFT deg</div>
+          <div>SETXY x y &middot; HOME</div>
+          <div>SETH deg &middot; ARC a r</div>
+        </div>
+      </div>
+      <div>
+        <div class="font-medium text-[var(--foreground)] mb-1">Pen &amp; Color</div>
+        <div class="font-mono space-y-0.5">
+          <div>PU / PENUP &middot; PD / PENDOWN</div>
+          <div>SETPC "teal | 0..15 | [r g b]</div>
+          <div>SETPENSIZE n &middot; SETBG c</div>
+          <div>FILLED "color [ ... ]</div>
+          <div>LABEL "text &middot; CS / CLEAN</div>
+          <div>HT / ST (hide/show turtle)</div>
+        </div>
+      </div>
+      <div>
+        <div class="font-medium text-[var(--foreground)] mb-1">Control &amp; Procedures</div>
+        <div class="font-mono space-y-0.5">
+          <div>REPEAT n [ ... ] (REPCOUNT)</div>
+          <div>FOR [i 1 10 1] [ ... ]</div>
+          <div>IF / IFELSE cond [ ] [ ]</div>
+          <div>MAKE "x 10 &middot; :x</div>
+          <div>TO name :a :b ... END</div>
+          <div>STOP &middot; OUTPUT val &middot; PRINT</div>
+        </div>
+      </div>
+      <div>
+        <div class="font-medium text-[var(--foreground)] mb-1">JavaScript API</div>
+        <div class="font-mono space-y-0.5">
+          <div>window.logoStudio.setCode(src)</div>
+          <div>window.logoStudio.run()</div>
+          <div>window.logoStudio.setCursor(c)</div>
+          <div>window.logoStudio.setSpeed(s)</div>
+          <div>window.logoStudio.getState()</div>
+          <div>Shortcut: Ctrl/Cmd + Enter</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace: Canvas + Editor -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 min-h-0">
+
+    <!-- Canvas Panel -->
+    <section class="lg:col-span-7 flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden min-h-[340px] lg:min-h-0">
+      <!-- Canvas Toolbar -->
+      <div class="px-3 py-2 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5">
+          <button id="btn-run" type="button" class="chip-btn font-medium px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 flex items-center gap-1">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            <span>Run</span>
+          </button>
+          <button id="btn-pause" type="button" disabled class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] disabled:opacity-40 hover:bg-[var(--secondary)]">
+            Pause
+          </button>
+          <button id="btn-step" type="button" title="Execute next drawing step" class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+            Step
+          </button>
+          <button id="btn-clear" type="button" class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+            Clear
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+            <span>Speed</span>
+            <select id="speed-select" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-1 outline-none">
+              <option value="instant">Instant</option>
+              <option value="fast">Fast</option>
+              <option value="medium" selected>Medium</option>
+              <option value="slow">Slow</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+            <span>Cursor</span>
+            <select id="cursor-select" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-1 outline-none">
+              <option value="turtle" selected>Turtle</option>
+              <option value="car">Car</option>
+              <option value="arrow">Arrow</option>
+            </select>
+          </label>
+          <button id="btn-axes" type="button" title="Toggle coordinate axes" class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            Axes
+          </button>
+          <button id="btn-fit" type="button" title="Reset view &amp; zoom" class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            Reset View
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Stage -->
+      <div id="canvas-container" class="canvas-stage h-[320px] lg:h-auto lg:flex-1 lg:min-h-0 bg-[var(--background)]">
+        <canvas id="logo-canvas" class="absolute inset-0 block w-full h-full"></canvas>
+        <div id="status-badge" class="pointer-events-none absolute top-2.5 left-2.5 text-xs px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] opacity-0 transition-opacity duration-200"></div>
+      </div>
+
+      <!-- Telemetry Bar -->
+      <div class="px-3 py-1.5 border-t border-[var(--border)] bg-[var(--content)] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-mono tabular-nums text-[var(--muted-foreground)]">
+        <div class="flex items-center gap-3">
+          <span>XY <strong id="tel-xy" class="text-[var(--foreground)] font-medium">(0, 0)</strong></span>
+          <span>HDG <strong id="tel-hdg" class="text-[var(--foreground)] font-medium">0°</strong></span>
+          <span class="flex items-center gap-1">
+            PEN
+            <span id="tel-swatch" class="inline-block w-2.5 h-2.5 rounded-full border border-[var(--border)]"></span>
+            <strong id="tel-pen" class="text-[var(--foreground)] font-medium">DOWN</strong>
+          </span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span>STEPS <strong id="tel-steps" class="text-[var(--foreground)] font-medium">0</strong></span>
+          <span>ZOOM <strong id="tel-zoom" class="text-[var(--foreground)] font-medium">100%</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Code Editor & Console Panel -->
+    <section class="lg:col-span-5 flex flex-col gap-3 min-h-[340px] lg:min-h-0">
+      <!-- Code Editor Card -->
+      <div class="flex-1 flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden min-h-[240px] lg:min-h-0">
+        <div class="px-3 py-2 border-b border-[var(--border)] flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold">Logo Code</span>
+            <label class="flex items-center gap-1 text-[var(--muted-foreground)] cursor-pointer select-none" title="Automatically rerun 5s after you stop typing">
+              <input id="auto-rerun-toggle" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Auto-run (5s)</span>
+            </label>
+            <span id="auto-rerun-status" class="text-[var(--muted-foreground)] font-mono hidden sm:inline"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-copy" type="button" class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+              Copy
+            </button>
+            <button id="btn-clear-code" type="button" class="chip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              Empty
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-wrap flex-1 min-h-[200px] bg-[var(--background)]">
+          <div id="line-numbers" class="line-numbers border-r border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)]">1</div>
+          <textarea
+            id="logo-code-editor"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            aria-label="Logo code editor"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Console / Output Card -->
+      <div class="flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden h-[130px] shrink-0">
+        <div class="px-3 py-1.5 border-b border-[var(--border)] flex items-center justify-between text-xs">
+          <span class="font-semibold">Console</span>
+          <button id="btn-clear-console" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Clear</button>
+        </div>
+        <div id="console-output" class="flex-1 overflow-y-auto px-3 py-2 font-mono text-xs space-y-1 bg-[var(--background)]">
+          <div class="text-[var(--muted-foreground)]">Ready. Write Logo code here or ask Antigravity to generate it for you.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. Standard Logo Color Palette & Theme Helpers
+    // =========================================================================
+    const LOGO_PALETTE = [
+      '#111827', // 0 black
+      '#2563eb', // 1 blue
+      '#16a34a', // 2 green
+      '#0891b2', // 3 cyan
+      '#dc2626', // 4 red
+      '#c026d3', // 5 magenta
+      '#eab308', // 6 yellow
+      '#f8fafc', // 7 white
+      '#92400e', // 8 brown
+      '#d97706', // 9 tan / amber
+      '#15803d', // 10 forest
+      '#0d9488', // 11 aqua / teal
+      '#fb7185', // 12 salmon / coral
+      '#7c3aed', // 13 purple
+      '#ea580c', // 14 orange
+      '#64748b'  // 15 gray
+    ];
+
+    const NAMED_COLORS = {
+      black: '#111827', white: '#f8fafc', red: '#ef4444', crimson: '#dc2626',
+      orange: '#f97316', amber: '#f59e0b', gold: '#eab308', yellow: '#facc15',
+      lime: '#84cc16', green: '#22c55e', emerald: '#10b981', forest: '#15803d',
+      teal: '#14b8a6', cyan: '#06b6d4', aqua: '#06b6d4', sky: '#0ea5e9',
+      blue: '#3b82f6', navy: '#1d4ed8', indigo: '#6366f1', violet: '#8b5cf6',
+      purple: '#a855f7', magenta: '#d946ef', fuchsia: '#d946ef', pink: '#ec4899',
+      rose: '#f43f5e', coral: '#fb7185', salmon: '#fb7185', brown: '#92400e',
+      tan: '#d97706', gray: '#64748b', grey: '#64748b', slate: '#475569'
+    };
+
+    function getThemeColors() {
+      const style = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const bg = style.getPropertyValue('--background').trim() || (isLight ? '#ffffff' : '#0f172a');
+      const fg = style.getPropertyValue('--foreground').trim() || (isLight ? '#0f172a' : '#f1f5f9');
+      const muted = style.getPropertyValue('--muted-foreground').trim() || '#64748b';
+      const primary = style.getPropertyValue('--primary').trim() || '#0ea5e9';
+      const border = style.getPropertyValue('--border').trim() || 'rgba(148,163,184,0.25)';
+      return { bg, fg, muted, primary, border, isLight };
+    }
+
+    function resolveLogoColor(val) {
+      if (Array.isArray(val) && val.length >= 3) {
+        const r = Math.max(0, Math.min(255, Math.round(Number(val[0]) || 0)));
+        const g = Math.max(0, Math.min(255, Math.round(Number(val[1]) || 0)));
+        const b = Math.max(0, Math.min(255, Math.round(Number(val[2]) || 0)));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+      if (typeof val === 'number' && !Number.isNaN(val)) {
+        const idx = ((Math.floor(val) % LOGO_PALETTE.length) + LOGO_PALETTE.length) % LOGO_PALETTE.length;
+        return LOGO_PALETTE[idx];
+      }
+      if (typeof val === 'string') {
+        const s = val.trim().toLowerCase();
+        if (NAMED_COLORS[s]) return NAMED_COLORS[s];
+        if (/^#[0-9a-f]{3,8}$/i.test(s) || /^rgb|^hsl/i.test(s)) return s;
+        if (/^\d+$/.test(s)) return resolveLogoColor(Number(s));
+        return s || getThemeColors().primary;
+      }
+      return getThemeColors().primary;
+    }
+
+    // =========================================================================
+    // 2. Logo Tokenizer
+    // =========================================================================
+    function tokenize(source) {
+      const tokens = [];
+      let i = 0;
+      let line = 1;
+      const len = source.length;
+
+      while (i < len) {
+        const ch = source[i];
+        if (ch === '\n') { line++; i++; continue; }
+        if (/\s/.test(ch)) { i++; continue; }
+
+        // Comment: ; ...
+        if (ch === ';') {
+          while (i < len && source[i] !== '\n') i++;
+          continue;
+        }
+
+        // Brackets & parens
+        if (ch === '[' || ch === ']' || ch === '(' || ch === ')') {
+          tokens.push({ type: ch, value: ch, line });
+          i++;
+          continue;
+        }
+
+        // Two-char operators
+        const two = source.slice(i, i + 2);
+        if (two === '<=' || two === '>=' || two === '<>' || two === '!=') {
+          tokens.push({ type: 'OP', value: two === '!=' ? '<>' : two, line });
+          i += 2;
+          continue;
+        }
+
+        // Negative number literal when '-' is preceded by start/whitespace/delimiter and immediately followed by a digit
+        if (
+          ch === '-' &&
+          (i === 0 || /[\s\[\(\+\-\*\/\%=<>]/.test(source[i - 1])) &&
+          i + 1 < len &&
+          (/[0-9]/.test(source[i + 1]) || (source[i + 1] === '.' && i + 2 < len && /[0-9]/.test(source[i + 2])))
+        ) {
+          let numStr = '-';
+          i++;
+          let dotCount = 0;
+          while (i < len && (/[0-9]/.test(source[i]) || (source[i] === '.' && dotCount === 0))) {
+            if (source[i] === '.') dotCount++;
+            numStr += source[i++];
+          }
+          tokens.push({ type: 'NUMBER', value: parseFloat(numStr), line });
+          continue;
+        }
+
+        // Single-char operators
+        if ('+-*/%=<>'.includes(ch)) {
+          tokens.push({ type: 'OP', value: ch, line });
+          i++;
+          continue;
+        }
+
+        // Logo quoted word: "word (terminated by whitespace or delimiters)
+        if (ch === '"') {
+          i++;
+          let val = '';
+          while (i < len && !/[\s\[\]\(\);"]/.test(source[i])) {
+            val += source[i++];
+          }
+          if (i < len && source[i] === '"') i++; // allow optional closing quote on single word
+          tokens.push({ type: 'QUOTE', value: val, line });
+          continue;
+        }
+
+        // Variable reference :var
+        if (ch === ':') {
+          i++;
+          let name = '';
+          while (i < len && /[A-Za-z0-9_?]/.test(source[i])) {
+            name += source[i++];
+          }
+          if (!name) throw new Error(`Line ${line}: Expected variable name after ':'`);
+          tokens.push({ type: 'VAR', value: name.toLowerCase(), line });
+          continue;
+        }
+
+        // Number
+        if (/[0-9]/.test(ch) || (ch === '.' && i + 1 < len && /[0-9]/.test(source[i + 1]))) {
+          let numStr = '';
+          let dotCount = 0;
+          while (i < len && (/[0-9]/.test(source[i]) || (source[i] === '.' && dotCount === 0))) {
+            if (source[i] === '.') dotCount++;
+            numStr += source[i++];
+          }
+          tokens.push({ type: 'NUMBER', value: parseFloat(numStr), line });
+          continue;
+        }
+
+        // Identifier / keyword
+        if (/[A-Za-z_]/.test(ch)) {
+          let word = '';
+          while (i < len && /[A-Za-z0-9_?]/.test(source[i])) {
+            word += source[i++];
+          }
+          tokens.push({ type: 'WORD', value: word.toUpperCase(), raw: word, line });
+          continue;
+        }
+
+        throw new Error(`Line ${line}: Unexpected character '${ch}'`);
+      }
+
+      tokens.push({ type: 'EOF', value: null, line });
+      return tokens;
+    }
+
+    // =========================================================================
+    // 3. Logo Parser -> AST
+    // =========================================================================
+    const BUILTIN_FUNCS = {
+      SIN: 1, COS: 1, TAN: 1, SQRT: 1, ABS: 1, INT: 1, ROUND: 1,
+      RANDOM: 1, POWER: 2, MODULO: 2, REMAINDER: 2, MIN: 2, MAX: 2,
+      XCOR: 0, YCOR: 0, HEADING: 0, REPCOUNT: 0, PI: 0,
+      AND: 2, OR: 2, NOT: 1
+    };
+
+    const COMMAND_ARITY = {
+      FD: 1, FORWARD: 1, BK: 1, BACK: 1,
+      RT: 1, RIGHT: 1, LT: 1, LEFT: 1,
+      SETXY: 2, SETX: 1, SETY: 1, SETPOS: 1,
+      SETH: 1, SETHEADING: 1, HOME: 0,
+      ARC: 2, CIRCLE: 1,
+      PU: 0, PENUP: 0, PD: 0, PENDOWN: 0,
+      SETPC: 1, SETPENCOLOR: 1, SETCOLOR: 1,
+      SETPENSIZE: 1, SETWIDTH: 1,
+      SETBG: 1, SETSCREENCOLOR: 1,
+      CS: 0, CLEARSCREEN: 0, CLEAN: 0,
+      HT: 0, HIDETURTLE: 0, ST: 0, SHOWTURTLE: 0,
+      LABEL: 1, PRINT: 1, PR: 1,
+      MAKE: 2, LOCAL: 1,
+      STOP: 0, OUTPUT: 1, OP: 1,
+      WAIT: 1
+    };
+
+    function parse(source) {
+      const tokens = tokenize(source);
+      let pos = 0;
+
+      // First pass: collect user procedure arities so calls parse accurately
+      const procArity = {};
+      for (let k = 0; k < tokens.length; k++) {
+        if (tokens[k].type === 'WORD' && tokens[k].value === 'TO') {
+          const nameTok = tokens[k + 1];
+          if (nameTok && nameTok.type === 'WORD') {
+            let count = 0;
+            let m = k + 2;
+            while (m < tokens.length && tokens[m].type === 'VAR') {
+              count++;
+              m++;
+            }
+            procArity[nameTok.value] = count;
+          }
+        }
+      }
+
+      const peek = (offset = 0) => tokens[Math.min(pos + offset, tokens.length - 1)];
+      const next = () => tokens[pos++];
+      const expect = (type, value = null) => {
+        const t = peek();
+        if (t.type !== type || (value !== null && t.value !== value)) {
+          throw new Error(`Line ${t.line}: Expected ${value || type}, got '${t.value ?? t.type}'`);
+        }
+        return next();
+      };
+
+      function parseBlock() {
+        expect('[');
+        const stmts = [];
+        while (peek().type !== ']' && peek().type !== 'EOF') {
+          stmts.push(parseStatement());
+        }
+        expect(']');
+        return stmts;
+      }
+
+      function parseListExpr() {
+        const startTok = expect('[');
+        const items = [];
+        while (peek().type !== ']' && peek().type !== 'EOF') {
+          if (peek().type === '[') {
+            items.push(parseListExpr());
+          } else if (peek().type === 'NUMBER' || peek().type === 'QUOTE' || peek().type === 'VAR') {
+            items.push(parseExpr());
+          } else if (peek().type === 'OP' && (peek().value === '-' || peek().value === '+')) {
+            items.push(parseExpr());
+          } else if (peek().type === 'WORD') {
+            const w = next();
+            items.push({ type: 'LITERAL', value: w.raw.toLowerCase(), line: w.line });
+          } else {
+            items.push(parseExpr());
+          }
+        }
+        expect(']');
+        return { type: 'LIST', items, line: startTok.line };
+      }
+
+      function parseStatement() {
+        const tok = peek();
+        if (tok.type !== 'WORD') {
+          throw new Error(`Line ${tok.line}: Expected command, got '${tok.value ?? tok.type}'`);
+        }
+        const cmd = tok.value;
+
+        if (cmd === 'TO') {
+          next();
+          const nameTok = expect('WORD');
+          const params = [];
+          while (peek().type === 'VAR') {
+            params.push(next().value);
+          }
+          const body = [];
+          while (peek().type !== 'EOF' && !(peek().type === 'WORD' && peek().value === 'END')) {
+            body.push(parseStatement());
+          }
+          expect('WORD', 'END');
+          return { type: 'PROC_DEF', name: nameTok.value, params, body, line: tok.line };
+        }
+
+        if (cmd === 'REPEAT') {
+          next();
+          const count = parseExpr();
+          const body = parseBlock();
+          return { type: 'REPEAT', count, body, line: tok.line };
+        }
+
+        if (cmd === 'FOR') {
+          next();
+          expect('[');
+          const varTok = peek();
+          let varName;
+          if (varTok.type === 'WORD' || varTok.type === 'QUOTE' || varTok.type === 'VAR') {
+            varName = next().value.toLowerCase();
+          } else {
+            throw new Error(`Line ${varTok.line}: Expected loop variable in FOR`);
+          }
+          const start = parseExpr();
+          const end = parseExpr();
+          let step = null;
+          if (peek().type !== ']') step = parseExpr();
+          expect(']');
+          const body = parseBlock();
+          return { type: 'FOR', varName, start, end, step, body, line: tok.line };
+        }
+
+        if (cmd === 'IF') {
+          next();
+          const cond = parseExpr();
+          const thenBody = parseBlock();
+          return { type: 'IF', cond, thenBody, elseBody: null, line: tok.line };
+        }
+
+        if (cmd === 'IFELSE') {
+          next();
+          const cond = parseExpr();
+          const thenBody = parseBlock();
+          const elseBody = parseBlock();
+          return { type: 'IF', cond, thenBody, elseBody, line: tok.line };
+        }
+
+        if (cmd === 'WHILE') {
+          next();
+          let cond;
+          if (peek().type === '[') {
+            next();
+            cond = parseExpr();
+            expect(']');
+          } else {
+            cond = parseExpr();
+          }
+          const body = parseBlock();
+          return { type: 'WHILE', cond, body, line: tok.line };
+        }
+
+        if (cmd === 'FILLED') {
+          next();
+          const color = parseExpr();
+          const body = parseBlock();
+          return { type: 'FILLED', color, body, line: tok.line };
+        }
+
+        if (cmd in COMMAND_ARITY) {
+          next();
+          const args = [];
+          for (let a = 0; a < COMMAND_ARITY[cmd]; a++) {
+            args.push(parseExpr());
+          }
+          return { type: 'CMD', name: cmd, args, line: tok.line };
+        }
+
+        if (cmd in procArity) {
+          next();
+          const args = [];
+          for (let a = 0; a < procArity[cmd]; a++) {
+            args.push(parseExpr());
+          }
+          return { type: 'CALL', name: cmd, args, line: tok.line };
+        }
+
+        throw new Error(`Line ${tok.line}: Unknown command '${tok.raw}'`);
+      }
+
+      // Expression parser with standard precedence
+      function parseExpr() { return parseOr(); }
+
+      function parseOr() {
+        let left = parseAnd();
+        while (peek().type === 'WORD' && peek().value === 'OR') {
+          const op = next();
+          left = { type: 'BINOP', op: 'OR', left, right: parseAnd(), line: op.line };
+        }
+        return left;
+      }
+
+      function parseAnd() {
+        let left = parseCompare();
+        while (peek().type === 'WORD' && peek().value === 'AND') {
+          const op = next();
+          left = { type: 'BINOP', op: 'AND', left, right: parseCompare(), line: op.line };
+        }
+        return left;
+      }
+
+      function parseCompare() {
+        let left = parseAdd();
+        while (peek().type === 'OP' && ['=', '<', '>', '<=', '>=', '<>'].includes(peek().value)) {
+          const op = next();
+          left = { type: 'BINOP', op: op.value, left, right: parseAdd(), line: op.line };
+        }
+        return left;
+      }
+
+      function parseAdd() {
+        let left = parseMul();
+        while (peek().type === 'OP' && (peek().value === '+' || peek().value === '-')) {
+          const op = next();
+          left = { type: 'BINOP', op: op.value, left, right: parseMul(), line: op.line };
+        }
+        return left;
+      }
+
+      function parseMul() {
+        let left = parseUnary();
+        while (peek().type === 'OP' && (peek().value === '*' || peek().value === '/' || peek().value === '%')) {
+          const op = next();
+          left = { type: 'BINOP', op: op.value, left, right: parseUnary(), line: op.line };
+        }
+        return left;
+      }
+
+      function parseUnary() {
+        if (peek().type === 'OP' && (peek().value === '-' || peek().value === '+')) {
+          const op = next();
+          return { type: 'UNARY', op: op.value, arg: parseUnary(), line: op.line };
+        }
+        if (peek().type === 'WORD' && peek().value === 'NOT') {
+          const op = next();
+          return { type: 'UNARY', op: 'NOT', arg: parseUnary(), line: op.line };
+        }
+        return parsePrimary();
+      }
+
+      function parsePrimary() {
+        const tok = peek();
+        if (tok.type === 'NUMBER') {
+          next();
+          return { type: 'LITERAL', value: tok.value, line: tok.line };
+        }
+        if (tok.type === 'QUOTE') {
+          next();
+          return { type: 'LITERAL', value: tok.value, line: tok.line };
+        }
+        if (tok.type === 'VAR') {
+          next();
+          return { type: 'VAR', name: tok.value, line: tok.line };
+        }
+        if (tok.type === '[') {
+          return parseListExpr();
+        }
+        if (tok.type === '(') {
+          next();
+          const expr = parseExpr();
+          expect(')');
+          return expr;
+        }
+        if (tok.type === 'WORD') {
+          const name = tok.value;
+          if (name === 'TRUE' || name === 'FALSE') {
+            next();
+            return { type: 'LITERAL', value: name === 'TRUE', line: tok.line };
+          }
+          if (name in BUILTIN_FUNCS) {
+            next();
+            const args = [];
+            for (let a = 0; a < BUILTIN_FUNCS[name]; a++) {
+              args.push(parseUnary());
+            }
+            return { type: 'FUNC', name, args, line: tok.line };
+          }
+          if (name in procArity) {
+            next();
+            const args = [];
+            for (let a = 0; a < procArity[name]; a++) {
+              args.push(parseUnary());
+            }
+            return { type: 'CALL', name, args, line: tok.line };
+          }
+          throw new Error(`Line ${tok.line}: Unexpected word '${tok.raw}' in expression`);
+        }
+        throw new Error(`Line ${tok.line}: Expected expression, got '${tok.value ?? tok.type}'`);
+      }
+
+      const program = [];
+      while (peek().type !== 'EOF') {
+        program.push(parseStatement());
+      }
+      return program;
+    }
+
+    // =========================================================================
+    // 4. Logo Evaluator -> Generates Drawing Trace (Commands for Playback/SVG)
+    // =========================================================================
+    const MAX_OPS = 60000;
+    const MAX_DEPTH = 120;
+
+    class StopSignal {}
+    class OutputSignal { constructor(value) { this.value = value; } }
+
+    function evaluateProgram(source) {
+      const ast = parse(source);
+      const procs = {};
+      const topStmts = [];
+      for (const node of ast) {
+        if (node.type === 'PROC_DEF') procs[node.name] = node;
+        else topStmts.push(node);
+      }
+
+      const globals = {};
+      const scopes = [globals];
+      const repcountStack = [0];
+      const consoleLines = [];
+      const trace = [];
+      let ops = 0;
+      let depth = 0;
+      let fillPoints = null;
+
+      const theme = getThemeColors();
+      const turtle = {
+        x: 0, y: 0, heading: 0, // 0 = north/up, clockwise in degrees
+        penDown: true,
+        penColor: theme.primary,
+        penSize: 2,
+        visible: true,
+        bgColor: null
+      };
+
+      function snapshot() {
+        return {
+          x: turtle.x, y: turtle.y, heading: turtle.heading,
+          penDown: turtle.penDown, penColor: turtle.penColor,
+          penSize: turtle.penSize, visible: turtle.visible, bgColor: turtle.bgColor
+        };
+      }
+
+      function lookupVar(name, line) {
+        for (let s = scopes.length - 1; s >= 0; s--) {
+          if (Object.prototype.hasOwnProperty.call(scopes[s], name)) {
+            return scopes[s][name];
+          }
+        }
+        throw new Error(`Line ${line}: Undefined variable ':${name}'`);
+      }
+
+      function setVar(name, value) {
+        for (let s = scopes.length - 1; s >= 0; s--) {
+          if (Object.prototype.hasOwnProperty.call(scopes[s], name)) {
+            scopes[s][name] = value;
+            return;
+          }
+        }
+        globals[name] = value;
+      }
+
+      function num(v, line) {
+        const n = Number(v);
+        if (Number.isNaN(n)) throw new Error(`Line ${line}: Expected number, got '${v}'`);
+        return n;
+      }
+
+      function evalExpr(node) {
+        switch (node.type) {
+          case 'LITERAL': return node.value;
+          case 'VAR': return lookupVar(node.name, node.line);
+          case 'LIST': return node.items.map(evalExpr);
+          case 'UNARY': {
+            const v = evalExpr(node.arg);
+            if (node.op === '-') return -num(v, node.line);
+            if (node.op === '+') return +num(v, node.line);
+            if (node.op === 'NOT') return !v;
+            return v;
+          }
+          case 'BINOP': {
+            const l = evalExpr(node.left);
+            const r = evalExpr(node.right);
+            switch (node.op) {
+              case '+': return num(l, node.line) + num(r, node.line);
+              case '-': return num(l, node.line) - num(r, node.line);
+              case '*': return num(l, node.line) * num(r, node.line);
+              case '/': {
+                const d = num(r, node.line);
+                if (d === 0) throw new Error(`Line ${node.line}: Division by zero`);
+                return num(l, node.line) / d;
+              }
+              case '%': return num(l, node.line) % num(r, node.line);
+              case '=': return l == r;
+              case '<>': return l != r;
+              case '<': return num(l, node.line) < num(r, node.line);
+              case '>': return num(l, node.line) > num(r, node.line);
+              case '<=': return num(l, node.line) <= num(r, node.line);
+              case '>=': return num(l, node.line) >= num(r, node.line);
+              case 'AND': return Boolean(l) && Boolean(r);
+              case 'OR': return Boolean(l) || Boolean(r);
+            }
+            return 0;
+          }
+          case 'FUNC': {
+            const a = node.args.map(evalExpr);
+            switch (node.name) {
+              case 'SIN': return Math.sin(num(a[0], node.line) * Math.PI / 180);
+              case 'COS': return Math.cos(num(a[0], node.line) * Math.PI / 180);
+              case 'TAN': return Math.tan(num(a[0], node.line) * Math.PI / 180);
+              case 'SQRT': return Math.sqrt(Math.max(0, num(a[0], node.line)));
+              case 'ABS': return Math.abs(num(a[0], node.line));
+              case 'INT': return Math.trunc(num(a[0], node.line));
+              case 'ROUND': return Math.round(num(a[0], node.line));
+              case 'RANDOM': return Math.floor(Math.random() * Math.max(1, num(a[0], node.line)));
+              case 'POWER': return Math.pow(num(a[0], node.line), num(a[1], node.line));
+              case 'MODULO': {
+                const n1 = num(a[0], node.line), n2 = num(a[1], node.line);
+                return ((n1 % n2) + n2) % n2;
+              }
+              case 'REMAINDER': return num(a[0], node.line) % num(a[1], node.line);
+              case 'MIN': return Math.min(num(a[0], node.line), num(a[1], node.line));
+              case 'MAX': return Math.max(num(a[0], node.line), num(a[1], node.line));
+              case 'XCOR': return turtle.x;
+              case 'YCOR': return turtle.y;
+              case 'HEADING': return turtle.heading;
+              case 'REPCOUNT': return repcountStack[repcountStack.length - 1];
+              case 'PI': return Math.PI;
+              case 'AND': return Boolean(a[0]) && Boolean(a[1]);
+              case 'OR': return Boolean(a[0]) || Boolean(a[1]);
+              case 'NOT': return !a[0];
+            }
+            return 0;
+          }
+          case 'CALL': return callProc(node);
+        }
+        return 0;
+      }
+
+      function callProc(node) {
+        const proc = procs[node.name];
+        if (!proc) throw new Error(`Line ${node.line}: Unknown procedure '${node.name}'`);
+        if (++depth > MAX_DEPTH) throw new Error(`Line ${node.line}: Maximum recursion depth (${MAX_DEPTH}) exceeded`);
+        const argVals = node.args.map(evalExpr);
+        const localScope = {};
+        for (let i = 0; i < proc.params.length; i++) {
+          localScope[proc.params[i]] = argVals[i];
+        }
+        scopes.push(localScope);
+        let ret = undefined;
+        try {
+          execBlock(proc.body);
+        } catch (err) {
+          if (err instanceof StopSignal) {
+            ret = undefined;
+          } else if (err instanceof OutputSignal) {
+            ret = err.value;
+          } else {
+            throw err;
+          }
+        } finally {
+          scopes.pop();
+          depth--;
+        }
+        return ret;
+      }
+
+      function moveTo(nx, ny, draw = true) {
+        const ox = turtle.x, oy = turtle.y;
+        turtle.x = nx;
+        turtle.y = ny;
+        if (fillPoints) fillPoints.push([nx, ny]);
+        if (draw && turtle.penDown) {
+          trace.push({
+            kind: 'LINE', x1: ox, y1: oy, x2: nx, y2: ny,
+            color: turtle.penColor, size: turtle.penSize,
+            turtle: snapshot()
+          });
+        } else {
+          trace.push({ kind: 'MOVE', turtle: snapshot() });
+        }
+      }
+
+      function execBlock(stmts) {
+        for (const stmt of stmts) {
+          if (++ops > MAX_OPS) {
+            throw new Error(`Execution limit (${MAX_OPS} steps) exceeded — check for infinite loops.`);
+          }
+          switch (stmt.type) {
+            case 'PROC_DEF':
+              procs[stmt.name] = stmt;
+              break;
+            case 'REPEAT': {
+              const count = Math.floor(num(evalExpr(stmt.count), stmt.line));
+              repcountStack.push(0);
+              try {
+                for (let r = 1; r <= count; r++) {
+                  repcountStack[repcountStack.length - 1] = r;
+                  execBlock(stmt.body);
+                }
+              } finally {
+                repcountStack.pop();
+              }
+              break;
+            }
+            case 'FOR': {
+              const s = num(evalExpr(stmt.start), stmt.line);
+              const e = num(evalExpr(stmt.end), stmt.line);
+              const stepVal = stmt.step ? num(evalExpr(stmt.step), stmt.line) : (s <= e ? 1 : -1);
+              if (stepVal === 0) throw new Error(`Line ${stmt.line}: FOR step cannot be 0`);
+              const scope = {};
+              scopes.push(scope);
+              try {
+                if (stepVal > 0) {
+                  for (let v = s; v <= e + 1e-9; v += stepVal) {
+                    scope[stmt.varName] = v;
+                    execBlock(stmt.body);
+                  }
+                } else {
+                  for (let v = s; v >= e - 1e-9; v += stepVal) {
+                    scope[stmt.varName] = v;
+                    execBlock(stmt.body);
+                  }
+                }
+              } finally {
+                scopes.pop();
+              }
+              break;
+            }
+            case 'IF': {
+              const cond = evalExpr(stmt.cond);
+              if (cond) execBlock(stmt.thenBody);
+              else if (stmt.elseBody) execBlock(stmt.elseBody);
+              break;
+            }
+            case 'WHILE': {
+              while (evalExpr(stmt.cond)) {
+                if (++ops > MAX_OPS) throw new Error(`Execution limit (${MAX_OPS} steps) exceeded in WHILE.`);
+                execBlock(stmt.body);
+              }
+              break;
+            }
+            case 'FILLED': {
+              const fillColor = resolveLogoColor(evalExpr(stmt.color));
+              const prevFill = fillPoints;
+              fillPoints = [[turtle.x, turtle.y]];
+              try {
+                execBlock(stmt.body);
+              } finally {
+                if (fillPoints.length >= 3) {
+                  trace.push({
+                    kind: 'FILL',
+                    points: fillPoints.slice(),
+                    color: fillColor,
+                    turtle: snapshot()
+                  });
+                }
+                fillPoints = prevFill;
+              }
+              break;
+            }
+            case 'CALL':
+              callProc(stmt);
+              break;
+            case 'CMD': {
+              const a = stmt.args.map(evalExpr);
+              switch (stmt.name) {
+                case 'FD':
+                case 'FORWARD': {
+                  const d = num(a[0], stmt.line);
+                  const rad = turtle.heading * Math.PI / 180;
+                  moveTo(turtle.x + Math.sin(rad) * d, turtle.y + Math.cos(rad) * d, true);
+                  break;
+                }
+                case 'BK':
+                case 'BACK': {
+                  const d = num(a[0], stmt.line);
+                  const rad = turtle.heading * Math.PI / 180;
+                  moveTo(turtle.x - Math.sin(rad) * d, turtle.y - Math.cos(rad) * d, true);
+                  break;
+                }
+                case 'RT':
+                case 'RIGHT':
+                  turtle.heading = ((turtle.heading + num(a[0], stmt.line)) % 360 + 360) % 360;
+                  trace.push({ kind: 'STATE', turtle: snapshot() });
+                  break;
+                case 'LT':
+                case 'LEFT':
+                  turtle.heading = ((turtle.heading - num(a[0], stmt.line)) % 360 + 360) % 360;
+                  trace.push({ kind: 'STATE', turtle: snapshot() });
+                  break;
+                case 'SETH':
+                case 'SETHEADING':
+                  turtle.heading = ((num(a[0], stmt.line)) % 360 + 360) % 360;
+                  trace.push({ kind: 'STATE', turtle: snapshot() });
+                  break;
+                case 'SETXY':
+                  moveTo(num(a[0], stmt.line), num(a[1], stmt.line), true);
+                  break;
+                case 'SETX':
+                  moveTo(num(a[0], stmt.line), turtle.y, true);
+                  break;
+                case 'SETY':
+                  moveTo(turtle.x, num(a[0], stmt.line), true);
+                  break;
+                case 'SETPOS':
+                  if (!Array.isArray(a[0]) || a[0].length < 2) throw new Error(`Line ${stmt.line}: SETPOS expects [x y]`);
+                  moveTo(num(a[0][0], stmt.line), num(a[0][1], stmt.line), true);
+                  break;
+                case 'HOME':
+                  turtle.heading = 0;
+                  moveTo(0, 0, true);
+                  break;
+                case 'ARC': {
+                  const angle = num(a[0], stmt.line);
+                  const radius = num(a[1], stmt.line);
+                  if (turtle.penDown && radius > 0) {
+                    trace.push({
+                      kind: 'ARC',
+                      cx: turtle.x, cy: turtle.y,
+                      radius, startHeading: turtle.heading, angle,
+                      color: turtle.penColor, size: turtle.penSize,
+                      turtle: snapshot()
+                    });
+                  }
+                  break;
+                }
+                case 'CIRCLE': {
+                  const radius = num(a[0], stmt.line);
+                  if (turtle.penDown && radius > 0) {
+                    trace.push({
+                      kind: 'ARC',
+                      cx: turtle.x, cy: turtle.y,
+                      radius, startHeading: 0, angle: 360,
+                      color: turtle.penColor, size: turtle.penSize,
+                      turtle: snapshot()
+                    });
+                  }
+                  break;
+                }
+                case 'PU':
+                case 'PENUP':
+                  turtle.penDown = false;
+                  trace.push({ kind: 'STATE', turtle: snapshot() });
+                  break;
+                case 'PD':
+                case 'PENDOWN':
+                  turtle.penDown = true;
+                  trace.push({ kind: 'STATE', turtle: snapshot() });
+                  break;
+                case 'SETPC':
+                case 'SETPENCOLOR':
+                case 'SETCOLOR':
+                  turtle.penColor = resolveLogoColor(a[0]);
+                  trace.push({ kind: 'STATE', turtle: snapshot() });
+                  break;
+                case 'SETPENSIZE':
+                case 'SETWIDTH': {
+                  const s = Array.isArray(a[0]) ? num(a[0][0], stmt.line) : num(a[0], stmt.line);
+                  turtle.penSize = Math.max(0.5, Math.min(40, s));
+                  trace.push({ kind: 'STATE', turtle: snapshot() });
+                  break;
+                }
+                case 'SETBG':
+                case 'SETSCREENCOLOR':
+                  turtle.bgColor = resolveLogoColor(a[0]);
+                  trace.push({ kind: 'BG', color: turtle.bgColor, turtle: snapshot() });
+                  break;
+                case 'CS':
+                case 'CLEARSCREEN':
+                  turtle.x = 0; turtle.y = 0; turtle.heading = 0;
+                  trace.push({ kind: 'CLEAR', turtle: snapshot() });
+                  break;
+                case 'CLEAN':
+                  trace.push({ kind: 'CLEAR', turtle: snapshot() });
+                  break;
+                case 'HT':
+                case 'HIDETURTLE':
+                  turtle.visible = false;
+                  trace.push({ kind: 'STATE', turtle: snapshot() });
+                  break;
+                case 'ST':
+                case 'SHOWTURTLE':
+                  turtle.visible = true;
+                  trace.push({ kind: 'STATE', turtle: snapshot() });
+                  break;
+                case 'LABEL':
+                  trace.push({
+                    kind: 'LABEL',
+                    x: turtle.x, y: turtle.y, heading: turtle.heading,
+                    text: Array.isArray(a[0]) ? a[0].join(' ') : String(a[0]),
+                    color: turtle.penColor,
+                    turtle: snapshot()
+                  });
+                  break;
+                case 'PRINT':
+                case 'PR':
+                  consoleLines.push(Array.isArray(a[0]) ? `[${a[0].join(' ')}]` : String(a[0]));
+                  break;
+                case 'MAKE':
+                  setVar(String(a[0]).toLowerCase(), a[1]);
+                  break;
+                case 'LOCAL':
+                  scopes[scopes.length - 1][String(a[0]).toLowerCase()] = 0;
+                  break;
+                case 'STOP':
+                  throw new StopSignal();
+                case 'OUTPUT':
+                case 'OP':
+                  throw new OutputSignal(a[0]);
+                case 'WAIT':
+                  break;
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      try {
+        execBlock(topStmts);
+      } catch (err) {
+        if (!(err instanceof StopSignal) && !(err instanceof OutputSignal)) {
+          throw err;
+        }
+      }
+
+      return { trace, consoleLines, finalTurtle: snapshot(), ops };
+    }
+
+    // =========================================================================
+    // 5. Built-in Presets & Plain-English -> Logo Compiler
+    // =========================================================================
+    const DEFAULT_CODE = `; Random Fireworks Display
+CS
+SETBG [10 15 30]
+
+TO burst :x :y :rays :len :col
+  ; Launch trail
+  SETPC [71 85 105]
+  SETPENSIZE 1.4
+  PU SETXY (:x - 12 + RANDOM 25) -150 PD
+  SETXY :x :y
+
+  ; Main firework rays + spark tips
+  REPEAT :rays [
+    SETPC :col
+    SETPENSIZE 2
+    PU SETXY :x :y PD
+    SETH (REPCOUNT * (360 / :rays)) + (RANDOM 7) - 3
+    MAKE "rlen :len + (RANDOM 18) - 9
+    FD :rlen * 0.72
+    SETPC "white
+    SETPENSIZE 2.6
+    FD :rlen * 0.28
+  ]
+
+  ; Inner glowing ring
+  SETPC "gold
+  SETPENSIZE 1.5
+  REPEAT 10 [
+    PU SETXY :x :y PD
+    SETH REPCOUNT * 36 + (RANDOM 10)
+    FD :len * 0.35
+  ]
+END
+
+; Launch 7 random fireworks across the sky
+REPEAT 7 [
+  MAKE "fx (RANDOM 260) - 130
+  MAKE "fy (RANDOM 160) - 40
+  MAKE "frays 14 + RANDOM 10
+  MAKE "flen 36 + RANDOM 38
+  MAKE "fcol (RANDOM 14) + 1
+  burst :fx :fy :frays :flen :fcol
+]
+HT`;
+
+    const PRESETS = {
+      fractalTree: `; Recursive Fractal Tree
+CS
+PU SETXY 0 -145 PD
+SETPENSIZE 2
+
+TO branch :len :depth
+  IF :depth = 0 [ STOP ]
+  IFELSE :depth <= 2 [ SETPC "emerald ] [ SETPC "amber ]
+  SETPENSIZE :depth * 0.9
+  FD :len
+  RT 24
+  branch :len * 0.74 :depth - 1
+  LT 48
+  branch :len * 0.74 :depth - 1
+  RT 24
+  PU BK :len PD
+END
+
+branch 78 7
+HT`,
+
+      rainbowSpiral: `; Rainbow Geometric Spiral
+CS
+SETPENSIZE 2
+REPEAT 84 [
+  SETPC (REPCOUNT % 15) + 1
+  FD REPCOUNT * 2.1
+  RT 61
+]
+HT`,
+
+      kochSnowflake: `; Koch Snowflake Fractal
+CS
+SETPC "cyan
+SETPENSIZE 1.8
+PU SETXY -110 64 PD
+SETH 90
+
+TO koch :len :depth
+  IFELSE :depth = 0 [
+    FD :len
+  ] [
+    koch :len / 3 :depth - 1
+    LT 60
+    koch :len / 3 :depth - 1
+    RT 120
+    koch :len / 3 :depth - 1
+    LT 60
+    koch :len / 3 :depth - 1
+  ]
+END
+
+REPEAT 3 [
+  koch 220 3
+  RT 120
+]
+HT`,
+
+      spirograph: `; Geometric Spirograph
+CS
+SETPENSIZE 1.4
+REPEAT 36 [
+  SETPC (REPCOUNT % 12) + 1
+  REPEAT 4 [
+    FD 95
+    RT 90
+  ]
+  RT 10
+]
+HT`,
+
+      flower: `; 12-Petal Botanical Flower
+CS
+SETPENSIZE 2
+SETPC "coral
+
+TO petal :size
+  REPEAT 2 [
+    REPEAT 18 [ FD :size RT 5 ]
+    RT 90
+  ]
+END
+
+REPEAT 12 [
+  petal 6
+  RT 30
+]
+
+; Golden center
+SETPC "gold
+SETPENSIZE 3
+REPEAT 18 [
+  CIRCLE REPCOUNT
+]
+HT`,
+
+      sierpinski: `; Sierpinski Fractal Triangle
+CS
+SETPC "teal
+SETPENSIZE 1.5
+PU SETXY -120 -95 PD
+SETH 90
+
+TO sierpinski :size :depth
+  IFELSE :depth = 0 [
+    REPEAT 3 [ FD :size LT 120 ]
+  ] [
+    sierpinski :size / 2 :depth - 1
+    FD :size / 2
+    sierpinski :size / 2 :depth - 1
+    BK :size / 2
+    LT 60 FD :size / 2 RT 60
+    sierpinski :size / 2 :depth - 1
+    LT 60 BK :size / 2 RT 60
+  ]
+END
+
+sierpinski 240 4
+HT`,
+
+      house: `; Cozy House with Roof, Door & Window
+CS
+SETPENSIZE 2.5
+
+; Main wall
+PU SETXY -75 -85 PD
+SETH 0
+SETPC "sky
+FILLED "sky [
+  REPEAT 4 [ FD 130 RT 90 ]
+]
+
+; Red roof
+PU SETXY -90 45 PD
+SETH 90
+SETPC "crimson
+FILLED "crimson [
+  FD 160 LT 140 FD 104 LT 80 FD 104
+]
+
+; Door
+PU SETXY -20 -85 PD
+SETH 0
+SETPC "amber
+FILLED "amber [
+  FD 55 RT 90 FD 36 RT 90 FD 55 RT 90 FD 36
+]
+
+; Window
+PU SETXY 26 -10 PD
+SETH 0
+SETPC "gold
+FILLED "gold [
+  REPEAT 4 [ FD 28 RT 90 ]
+]
+HT`,
+
+      starburst: `; Golden Starburst Mandala
+CS
+SETPENSIZE 1.6
+REPEAT 24 [
+  IFELSE (REPCOUNT % 2) = 0 [ SETPC "gold ] [ SETPC "orange ]
+  REPEAT 5 [
+    FD 125
+    RT 144
+  ]
+  RT 15
+]
+HT`
+    };
+
+    // =========================================================================
+    // 6. Canvas Renderer & Animation Engine
+    // =========================================================================
+    const canvas = document.getElementById('logo-canvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvas-container');
+
+    let view = { panX: 0, panY: 0, zoom: 1, showAxes: true };
+    let cursorStyle = 'turtle';
+    let currentTrace = [];
+    let renderedCount = 0;
+    let activePartial = null;
+    let stepElapsed = 0;
+    let lastFrameTime = 0;
+    let stepStartTurtle = null;
+    let currentTurtle = { x: 0, y: 0, heading: 0, penDown: true, penColor: getThemeColors().primary, penSize: 2, visible: true, bgColor: null };
+    let animFrame = null;
+    let isRunning = false;
+    let isPaused = false;
+    let lastError = null;
+    let lastConsole = [];
+    let activeRunResolve = null;
+
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(100, Math.floor(rect.width));
+      const h = Math.max(100, Math.floor(rect.height));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      renderScene();
+    }
+
+    function worldToScreen(wx, wy, w, h) {
+      return [
+        w / 2 + view.panX + wx * view.zoom,
+        h / 2 + view.panY - wy * view.zoom
+      ];
+    }
+
+    function renderScene() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+      const theme = getThemeColors();
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Find latest clear index and bgColor up to renderedCount
+      let startIdx = 0;
+      let bgOverride = null;
+      for (let i = 0; i < renderedCount; i++) {
+        const item = currentTrace[i];
+        if (item.kind === 'CLEAR') startIdx = i + 1;
+        if (item.kind === 'BG') bgOverride = item.color;
+      }
+
+      // Fill background
+      ctx.fillStyle = bgOverride || theme.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Optional subtle coordinate axes
+      if (view.showAxes) {
+        const [ox, oy] = worldToScreen(0, 0, w, h);
+        ctx.save();
+        ctx.strokeStyle = theme.border;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, oy); ctx.lineTo(w, oy);
+        ctx.moveTo(ox, 0); ctx.lineTo(ox, h);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = theme.muted;
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.fillText('(0,0)', ox + 5, oy - 5);
+        ctx.restore();
+      }
+
+      // Draw trace items from startIdx .. renderedCount
+      for (let i = startIdx; i < renderedCount; i++) {
+        const item = currentTrace[i];
+        if (item.kind === 'FILL') {
+          ctx.save();
+          ctx.fillStyle = item.color;
+          ctx.beginPath();
+          item.points.forEach(([px, py], idx) => {
+            const [sx, sy] = worldToScreen(px, py, w, h);
+            if (idx === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          });
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        } else if (item.kind === 'LINE') {
+          const [x1, y1] = worldToScreen(item.x1, item.y1, w, h);
+          const [x2, y2] = worldToScreen(item.x2, item.y2, w, h);
+          ctx.save();
+          ctx.strokeStyle = item.color;
+          ctx.lineWidth = Math.max(0.75, item.size * view.zoom);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (item.kind === 'ARC') {
+          const [cx, cy] = worldToScreen(item.cx, item.cy, w, h);
+          const startRad = (item.startHeading - 90) * Math.PI / 180;
+          const endRad = (item.startHeading + item.angle - 90) * Math.PI / 180;
+          ctx.save();
+          ctx.strokeStyle = item.color;
+          ctx.lineWidth = Math.max(0.75, item.size * view.zoom);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(cx, cy, item.radius * view.zoom, startRad, endRad, item.angle < 0);
+          ctx.stroke();
+          ctx.restore();
+        } else if (item.kind === 'LABEL') {
+          const [sx, sy] = worldToScreen(item.x, item.y, w, h);
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate((item.heading - 90) * Math.PI / 180);
+          ctx.fillStyle = item.color;
+          ctx.font = `${Math.max(12, Math.round(14 * view.zoom))}px sans-serif`;
+          ctx.fillText(item.text, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      // Draw in-progress interpolated stroke if any
+      if (activePartial) {
+        if (activePartial.kind === 'LINE') {
+          const [x1, y1] = worldToScreen(activePartial.x1, activePartial.y1, w, h);
+          const [x2, y2] = worldToScreen(activePartial.x2, activePartial.y2, w, h);
+          ctx.save();
+          ctx.strokeStyle = activePartial.color;
+          ctx.lineWidth = Math.max(0.75, activePartial.size * view.zoom);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (activePartial.kind === 'ARC') {
+          const [cx, cy] = worldToScreen(activePartial.cx, activePartial.cy, w, h);
+          const startRad = (activePartial.startHeading - 90) * Math.PI / 180;
+          const endRad = (activePartial.startHeading + activePartial.angle - 90) * Math.PI / 180;
+          ctx.save();
+          ctx.strokeStyle = activePartial.color;
+          ctx.lineWidth = Math.max(0.75, activePartial.size * view.zoom);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(cx, cy, activePartial.radius * view.zoom, startRad, endRad, activePartial.angle < 0);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Draw Customizable Cursor (turtle, car, or arrow)
+      if (currentTurtle.visible) {
+        const [tx, ty] = worldToScreen(currentTurtle.x, currentTurtle.y, w, h);
+        drawCursor(ctx, tx, ty, currentTurtle, cursorStyle, theme);
+      }
+
+      ctx.restore();
+      updateTelemetry();
+    }
+
+    function drawCursor(ctx, tx, ty, turtle, style, theme) {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(turtle.heading * Math.PI / 180);
+
+      const accent = turtle.penDown ? turtle.penColor : 'transparent';
+
+      if (style === 'turtle') {
+        // Flippers
+        ctx.fillStyle = '#22c55e';
+        ctx.strokeStyle = theme.fg;
+        ctx.lineWidth = 1.2;
+        const flippers = [
+          [-7, -5, -0.5], [7, -5, 0.5],
+          [-7, 5, 0.5], [7, 5, -0.5]
+        ];
+        for (const [fx, fy, rot] of flippers) {
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 3.2, 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        // Tail
+        ctx.beginPath();
+        ctx.moveTo(-2, 9);
+        ctx.lineTo(0, 13.5);
+        ctx.lineTo(2, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.beginPath();
+        ctx.arc(0, -10.5, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Eyes
+        ctx.fillStyle = theme.bg;
+        ctx.beginPath();
+        ctx.arc(-1.4, -11.7, 0.9, 0, Math.PI * 2);
+        ctx.arc(1.4, -11.7, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Shell
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 7.2, 9.2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = turtle.penDown ? turtle.penColor : theme.bg;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = theme.fg;
+        ctx.stroke();
+        // Shell pattern
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 3.6, 4.8, 0, 0, Math.PI * 2);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = theme.fg;
+        ctx.globalAlpha = 0.55;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else if (style === 'car') {
+        // 4 Wheels
+        ctx.fillStyle = '#1e293b';
+        const wheels = [[-8.5, -8], [5.5, -8], [-8.5, 3.5], [5.5, 3.5]];
+        for (const [wx, wy] of wheels) {
+          ctx.fillRect(wx, wy, 3, 5.5);
+        }
+        // Car chassis (rounded rect)
+        ctx.beginPath();
+        ctx.roundRect(-7, -12, 14, 24, 4.5);
+        ctx.fillStyle = turtle.penDown ? turtle.penColor : theme.bg;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = theme.fg;
+        ctx.stroke();
+        // Windshield & rear glass
+        ctx.fillStyle = theme.isLight ? 'rgba(15, 23, 42, 0.65)' : 'rgba(226, 232, 240, 0.35)';
+        ctx.beginPath();
+        ctx.roundRect(-5, -6.5, 10, 5, 1.5);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(-4.5, 4.5, 9, 3.5, 1.2);
+        ctx.fill();
+        // Headlights
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(-4.2, -11, 1.5, 0, Math.PI * 2);
+        ctx.arc(4.2, -11, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Classic Arrow
+        ctx.beginPath();
+        ctx.moveTo(0, -11);
+        ctx.lineTo(7.5, 8.5);
+        ctx.lineTo(0, 4);
+        ctx.lineTo(-7.5, 8.5);
+        ctx.closePath();
+        ctx.fillStyle = accent;
+        ctx.strokeStyle = theme.fg;
+        ctx.lineWidth = 1.6;
+        if (turtle.penDown) ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function updateTelemetry() {
+      document.getElementById('tel-xy').textContent = `(${Math.round(currentTurtle.x)}, ${Math.round(currentTurtle.y)})`;
+      document.getElementById('tel-hdg').textContent = `${Math.round(currentTurtle.heading)}°`;
+      document.getElementById('tel-pen').textContent = currentTurtle.penDown ? 'DOWN' : 'UP';
+      document.getElementById('tel-swatch').style.backgroundColor = currentTurtle.penColor;
+      document.getElementById('tel-steps').textContent = String(renderedCount);
+      document.getElementById('tel-zoom').textContent = `${Math.round(view.zoom * 100)}%`;
+    }
+
+    function showStatus(msg, isError = false) {
+      const badge = document.getElementById('status-badge');
+      badge.textContent = msg;
+      badge.style.color = isError ? 'var(--error)' : 'var(--muted-foreground)';
+      badge.style.opacity = '1';
+      clearTimeout(showStatus._t);
+      showStatus._t = setTimeout(() => { badge.style.opacity = '0'; }, 2400);
+    }
+
+    // =========================================================================
+    // 7. SVG & PNG Export
+    // =========================================================================
+    function buildSVG() {
+      const theme = getThemeColors();
+      let startIdx = 0;
+      let bgOverride = null;
+      for (let i = 0; i < renderedCount; i++) {
+        if (currentTrace[i].kind === 'CLEAR') startIdx = i + 1;
+        if (currentTrace[i].kind === 'BG') bgOverride = currentTrace[i].color;
+      }
+
+      let minX = -180, maxX = 180, minY = -180, maxY = 180;
+      const expand = (x, y) => {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      };
+      for (let i = startIdx; i < renderedCount; i++) {
+        const it = currentTrace[i];
+        if (it.kind === 'LINE') { expand(it.x1, it.y1); expand(it.x2, it.y2); }
+        else if (it.kind === 'ARC') { expand(it.cx - it.radius, it.cy - it.radius); expand(it.cx + it.radius, it.cy + it.radius); }
+        else if (it.kind === 'FILL') { it.points.forEach(([x, y]) => expand(x, y)); }
+      }
+      const pad = 24;
+      const vbX = minX - pad;
+      const vbY = -(maxY + pad);
+      const vbW = (maxX - minX) + pad * 2;
+      const vbH = (maxY - minY) + pad * 2;
+
+      const els = [];
+      els.push(`<rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="${bgOverride || theme.bg}" />`);
+      for (let i = startIdx; i < renderedCount; i++) {
+        const it = currentTrace[i];
+        if (it.kind === 'FILL') {
+          const pts = it.points.map(([x, y]) => `${x.toFixed(2)},${(-y).toFixed(2)}`).join(' ');
+          els.push(`<polygon points="${pts}" fill="${it.color}" />`);
+        } else if (it.kind === 'LINE') {
+          els.push(`<line x1="${it.x1.toFixed(2)}" y1="${(-it.y1).toFixed(2)}" x2="${it.x2.toFixed(2)}" y2="${(-it.y2).toFixed(2)}" stroke="${it.color}" stroke-width="${it.size}" stroke-linecap="round" />`);
+        } else if (it.kind === 'ARC') {
+          if (Math.abs(it.angle) >= 359.9) {
+            els.push(`<circle cx="${it.cx.toFixed(2)}" cy="${(-it.cy).toFixed(2)}" r="${it.radius.toFixed(2)}" fill="none" stroke="${it.color}" stroke-width="${it.size}" />`);
+          } else {
+            const sRad = (it.startHeading - 90) * Math.PI / 180;
+            const eRad = (it.startHeading + it.angle - 90) * Math.PI / 180;
+            const x1 = it.cx + it.radius * Math.cos(sRad);
+            const y1 = -it.cy + it.radius * Math.sin(sRad);
+            const x2 = it.cx + it.radius * Math.cos(eRad);
+            const y2 = -it.cy + it.radius * Math.sin(eRad);
+            const large = Math.abs(it.angle) > 180 ? 1 : 0;
+            const sweep = it.angle >= 0 ? 1 : 0;
+            els.push(`<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${it.radius.toFixed(2)} ${it.radius.toFixed(2)} 0 ${large} ${sweep} ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="${it.color}" stroke-width="${it.size}" stroke-linecap="round" />`);
+          }
+        } else if (it.kind === 'LABEL') {
+          const esc = it.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          els.push(`<text x="${it.x.toFixed(2)}" y="${(-it.y).toFixed(2)}" fill="${it.color}" font-size="14" font-family="sans-serif">${esc}</text>`);
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX.toFixed(1)} ${vbY.toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}" width="${Math.round(vbW)}" height="${Math.round(vbH)}">\n${els.join('\n')}\n</svg>`;
+    }
+
+    // =========================================================================
+    // 8. Console & Editor UI
+    // =========================================================================
+    const editorEl = document.getElementById('logo-code-editor');
+    const lineNumEl = document.getElementById('line-numbers');
+    const consoleEl = document.getElementById('console-output');
+    const pauseBtn = document.getElementById('btn-pause');
+    const speedSel = document.getElementById('speed-select');
+
+    function updateLineNumbers() {
+      const lines = editorEl.value.split('\n').length;
+      let out = '';
+      for (let i = 1; i <= lines; i++) out += (i === 1 ? '' : '\n') + i;
+      lineNumEl.textContent = out;
+    }
+
+    function logConsole(text, kind = 'info') {
+      const div = document.createElement('div');
+      div.textContent = text;
+      if (kind === 'error') div.style.color = 'var(--error)';
+      else if (kind === 'success') div.style.color = 'var(--success)';
+      else if (kind === 'muted') div.style.color = 'var(--muted-foreground)';
+      consoleEl.appendChild(div);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    const cursorSel = document.getElementById('cursor-select');
+
+    function stopAnimation() {
+      if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+      isRunning = false;
+      isPaused = false;
+      activePartial = null;
+      stepElapsed = 0;
+      pauseBtn.disabled = true;
+      pauseBtn.textContent = 'Pause';
+    }
+
+    function finishRun(ok, errorMsg = null) {
+      stopAnimation();
+      if (activeRunResolve) {
+        const res = activeRunResolve;
+        activeRunResolve = null;
+        res({
+          ok,
+          steps: renderedCount,
+          output: lastConsole.slice(),
+          turtle: { ...currentTurtle },
+          error: errorMsg
+        });
+      }
+    }
+
+    function getSpeedProfile() {
+      const sp = speedSel.value;
+      if (sp === 'slow') return { pxPerSec: 95, turnSec: 0.28, stepSec: 0.08 };
+      if (sp === 'medium') return { pxPerSec: 260, turnSec: 0.11, stepSec: 0.03 };
+      // Fast: scale up automatically for large fractals so they finish smoothly in ~2.5s
+      const scale = currentTrace.length > 200 ? Math.min(8, currentTrace.length / 180) : 1;
+      return { pxPerSec: 950 * scale, turnSec: 0.02 / scale, stepSec: 0.005 / scale };
+    }
+
+    function shortestAngleDelta(fromDeg, toDeg) {
+      let d = ((toDeg - fromDeg + 540) % 360) - 180;
+      return d;
+    }
+
+    function getStepDuration(item, prevTurtle, profile) {
+      if (item.kind === 'LINE') {
+        const dist = Math.hypot(item.x2 - item.x1, item.y2 - item.y1);
+        return dist / profile.pxPerSec;
+      }
+      if (item.kind === 'ARC') {
+        const arcLen = Math.abs(item.angle) * Math.PI / 180 * item.radius;
+        return arcLen / profile.pxPerSec;
+      }
+      if (item.kind === 'STATE') {
+        const dAng = Math.abs(shortestAngleDelta(prevTurtle.heading, item.turtle.heading));
+        return dAng > 0.5 ? profile.turnSec * Math.max(0.35, Math.min(1.5, dAng / 90)) : 0.005;
+      }
+      if (item.kind === 'MOVE') {
+        const dist = Math.hypot(item.turtle.x - prevTurtle.x, item.turtle.y - prevTurtle.y);
+        return dist > 1 ? Math.min(0.35, dist / (profile.pxPerSec * 2.5)) : 0.005;
+      }
+      return profile.stepSec;
+    }
+
+    function tickAnimation(now) {
+      if (!isRunning || isPaused) return;
+      if (speedSel.value === 'instant') {
+        renderedCount = currentTrace.length;
+        activePartial = null;
+        if (renderedCount > 0) currentTurtle = { ...currentTrace[renderedCount - 1].turtle };
+        renderScene();
+        showStatus(`Done (${currentTrace.length} steps)`);
+        finishRun(true, null);
+        return;
+      }
+
+      const dt = lastFrameTime ? Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000)) : 0.016;
+      lastFrameTime = now;
+
+      const profile = getSpeedProfile();
+      let budget = dt;
+
+      while (budget > 1e-6 && renderedCount < currentTrace.length) {
+        const item = currentTrace[renderedCount];
+        const prevTurtle = stepStartTurtle || (renderedCount > 0 ? currentTrace[renderedCount - 1].turtle : currentTurtle);
+        const dur = getStepDuration(item, prevTurtle, profile);
+        const remaining = dur - stepElapsed;
+
+        if (dur <= 1e-4 || budget >= remaining) {
+          budget -= Math.max(0, remaining);
+          stepElapsed = 0;
+          activePartial = null;
+          renderedCount++;
+          currentTurtle = { ...item.turtle };
+          stepStartTurtle = { ...currentTurtle };
+        } else {
+          stepElapsed += budget;
+          budget = 0;
+          const t = Math.max(0, Math.min(1, stepElapsed / dur));
+          if (item.kind === 'LINE') {
+            const cx = item.x1 + (item.x2 - item.x1) * t;
+            const cy = item.y1 + (item.y2 - item.y1) * t;
+            activePartial = { kind: 'LINE', x1: item.x1, y1: item.y1, x2: cx, y2: cy, color: item.color, size: item.size };
+            currentTurtle = { ...item.turtle, x: cx, y: cy };
+          } else if (item.kind === 'ARC') {
+            activePartial = { ...item, angle: item.angle * t };
+            currentTurtle = { ...item.turtle };
+          } else if (item.kind === 'STATE') {
+            const delta = shortestAngleDelta(prevTurtle.heading, item.turtle.heading);
+            currentTurtle = { ...item.turtle, heading: ((prevTurtle.heading + delta * t) % 360 + 360) % 360 };
+            activePartial = null;
+          } else if (item.kind === 'MOVE') {
+            const cx = prevTurtle.x + (item.turtle.x - prevTurtle.x) * t;
+            const cy = prevTurtle.y + (item.turtle.y - prevTurtle.y) * t;
+            currentTurtle = { ...item.turtle, x: cx, y: cy };
+            activePartial = null;
+          }
+        }
+      }
+
+      renderScene();
+      if (renderedCount < currentTrace.length) {
+        animFrame = requestAnimationFrame(tickAnimation);
+      } else {
+        activePartial = null;
+        showStatus(`Done (${currentTrace.length} steps)`);
+        finishRun(true, null);
+      }
+    }
+
+    function runCode({ instant = false } = {}) {
+      stopAnimation();
+      lastError = null;
+      lastConsole = [];
+      consoleEl.innerHTML = '';
+
+      const source = editorEl.value;
+      try {
+        const result = evaluateProgram(source);
+        currentTrace = result.trace;
+        lastConsole = result.consoleLines;
+        result.consoleLines.forEach(line => logConsole(line, 'info'));
+        if (result.consoleLines.length === 0) {
+          logConsole(`Executed ${result.ops} ops (${result.trace.length} drawing steps).`, 'success');
+        }
+      } catch (err) {
+        lastError = err.message || String(err);
+        logConsole(`Error: ${lastError}`, 'error');
+        showStatus('Syntax / runtime error', true);
+        return Promise.resolve({ ok: false, steps: 0, output: [], turtle: { ...currentTurtle }, error: lastError });
+      }
+
+      renderedCount = 0;
+      activePartial = null;
+      stepElapsed = 0;
+      const theme = getThemeColors();
+      currentTurtle = { x: 0, y: 0, heading: 0, penDown: true, penColor: theme.primary, penSize: 2, visible: true, bgColor: null };
+      stepStartTurtle = { ...currentTurtle };
+
+      if (instant || speedSel.value === 'instant' || currentTrace.length === 0) {
+        renderedCount = currentTrace.length;
+        if (renderedCount > 0) currentTurtle = { ...currentTrace[renderedCount - 1].turtle };
+        renderScene();
+        showStatus(`Done (${currentTrace.length} steps)`);
+        return Promise.resolve({ ok: true, steps: renderedCount, output: lastConsole.slice(), turtle: { ...currentTurtle }, error: null });
+      }
+
+      isRunning = true;
+      isPaused = false;
+      lastFrameTime = performance.now();
+      pauseBtn.disabled = false;
+      pauseBtn.textContent = 'Pause';
+      renderScene();
+      return new Promise(resolve => {
+        activeRunResolve = resolve;
+        animFrame = requestAnimationFrame(tickAnimation);
+      });
+    }
+
+    function stepOnce() {
+      if (currentTrace.length === 0 || renderedCount >= currentTrace.length) {
+        try {
+          const result = evaluateProgram(editorEl.value);
+          currentTrace = result.trace;
+          renderedCount = 0;
+          consoleEl.innerHTML = '';
+          result.consoleLines.forEach(line => logConsole(line, 'info'));
+        } catch (err) {
+          logConsole(`Error: ${err.message}`, 'error');
+          return;
+        }
+      }
+      stopAnimation();
+      if (renderedCount < currentTrace.length) {
+        renderedCount++;
+        currentTurtle = { ...currentTrace[renderedCount - 1].turtle };
+        stepStartTurtle = { ...currentTurtle };
+        renderScene();
+      }
+    }
+
+    function clearCanvas() {
+      stopAnimation();
+      currentTrace = [];
+      renderedCount = 0;
+      const theme = getThemeColors();
+      currentTurtle = { x: 0, y: 0, heading: 0, penDown: true, penColor: theme.primary, penSize: 2, visible: true, bgColor: null };
+      stepStartTurtle = { ...currentTurtle };
+      renderScene();
+      showStatus('Canvas cleared');
+    }
+
+    // =========================================================================
+    // 9. Event Listeners & Pan/Zoom Interactions
+    // =========================================================================
+    const autoRerunToggle = document.getElementById('auto-rerun-toggle');
+    const autoRerunStatus = document.getElementById('auto-rerun-status');
+    let autoRerunTimer = null;
+    let autoRerunTick = null;
+
+    function cancelAutoRerun() {
+      if (autoRerunTimer) { clearTimeout(autoRerunTimer); autoRerunTimer = null; }
+      if (autoRerunTick) { clearInterval(autoRerunTick); autoRerunTick = null; }
+      autoRerunStatus.textContent = '';
+    }
+
+    function scheduleAutoRerun() {
+      cancelAutoRerun();
+      if (!autoRerunToggle.checked) return;
+      let secsLeft = 5;
+      autoRerunStatus.textContent = `running in ${secsLeft}s…`;
+      autoRerunTick = setInterval(() => {
+        secsLeft--;
+        if (secsLeft > 0) {
+          autoRerunStatus.textContent = `running in ${secsLeft}s…`;
+        } else {
+          clearInterval(autoRerunTick);
+          autoRerunTick = null;
+        }
+      }, 1000);
+      autoRerunTimer = setTimeout(() => {
+        cancelAutoRerun();
+        runCode();
+      }, 5000);
+    }
+
+    autoRerunToggle.addEventListener('change', () => {
+      if (!autoRerunToggle.checked) cancelAutoRerun();
+    });
+
+    editorEl.addEventListener('input', () => {
+      updateLineNumbers();
+      scheduleAutoRerun();
+    });
+    editorEl.addEventListener('scroll', () => { lineNumEl.scrollTop = editorEl.scrollTop; });
+    editorEl.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        cancelAutoRerun();
+        runCode();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = editorEl.selectionStart;
+        const end = editorEl.selectionEnd;
+        editorEl.value = editorEl.value.slice(0, start) + '  ' + editorEl.value.slice(end);
+        editorEl.selectionStart = editorEl.selectionEnd = start + 2;
+        updateLineNumbers();
+        scheduleAutoRerun();
+      }
+    });
+
+    document.getElementById('btn-run').addEventListener('click', () => {
+      cancelAutoRerun();
+      runCode();
+    });
+    pauseBtn.addEventListener('click', () => {
+      if (!isRunning) return;
+      isPaused = !isPaused;
+      pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+      if (!isPaused) {
+        lastFrameTime = performance.now();
+        animFrame = requestAnimationFrame(tickAnimation);
+      }
+    });
+    document.getElementById('btn-step').addEventListener('click', stepOnce);
+    document.getElementById('btn-clear').addEventListener('click', clearCanvas);
+    cursorSel.addEventListener('change', (e) => {
+      cursorStyle = e.target.value;
+      renderScene();
+    });
+
+    document.getElementById('btn-axes').addEventListener('click', () => {
+      view.showAxes = !view.showAxes;
+      renderScene();
+    });
+    document.getElementById('btn-fit').addEventListener('click', () => {
+      view.panX = 0; view.panY = 0; view.zoom = 1;
+      renderScene();
+    });
+
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(editorEl.value);
+        showStatus('Copied Logo code');
+      } catch {
+        showStatus('Copy failed', true);
+      }
+    });
+
+    document.getElementById('btn-clear-code').addEventListener('click', () => {
+      editorEl.value = '';
+      updateLineNumbers();
+      editorEl.focus();
+    });
+
+    document.getElementById('btn-clear-console').addEventListener('click', () => {
+      consoleEl.innerHTML = '';
+    });
+
+    const docsDrawer = document.getElementById('docs-drawer');
+    document.getElementById('btn-docs').addEventListener('click', () => {
+      docsDrawer.classList.toggle('hidden');
+      setTimeout(resizeCanvas, 20);
+    });
+    document.getElementById('btn-close-docs').addEventListener('click', () => {
+      docsDrawer.classList.add('hidden');
+      setTimeout(resizeCanvas, 20);
+    });
+
+    document.getElementById('preset-select').addEventListener('change', (e) => {
+      const key = e.target.value;
+      if (key && PRESETS[key]) {
+        editorEl.value = PRESETS[key];
+        updateLineNumbers();
+        runCode();
+      }
+    });
+
+    document.getElementById('btn-export-svg').addEventListener('click', () => {
+      const svg = buildSVG();
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'logo-drawing.svg';
+      a.click();
+      URL.revokeObjectURL(url);
+      showStatus('Exported SVG');
+    });
+
+    document.getElementById('btn-export-png').addEventListener('click', () => {
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url; a.download = 'logo-drawing.png';
+      a.click();
+      showStatus('Exported PNG');
+    });
+
+    // Canvas drag-to-pan & wheel-to-zoom
+    let dragging = false, dragStartX = 0, dragStartY = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      dragStartX = e.clientX - view.panX;
+      dragStartY = e.clientY - view.panY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      view.panX = e.clientX - dragStartX;
+      view.panY = e.clientY - dragStartY;
+      renderScene();
+    });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.91;
+      view.zoom = Math.max(0.25, Math.min(6, view.zoom * factor));
+      renderScene();
+    }, { passive: false });
+
+    // Resize & Theme Sync
+    const ro = new ResizeObserver(() => resizeCanvas());
+    ro.observe(container);
+    window.addEventListener('themechange', () => renderScene());
+
+    // =========================================================================
+    // 10. Antigravity / Chrome DevTools Programmatic Automation Bridge
+    // =========================================================================
+    window.logoStudio = {
+      setCode(code, { run = true, instant = false } = {}) {
+        editorEl.value = String(code ?? '');
+        updateLineNumbers();
+        if (run) return runCode({ instant });
+        return Promise.resolve({ ok: true, steps: renderedCount, turtle: { ...currentTurtle } });
+      },
+      getCode() {
+        return editorEl.value;
+      },
+      run(opts = {}) {
+        return runCode(opts);
+      },
+      clear() {
+        clearCanvas();
+      },
+      setSpeed(speed) {
+        if (['instant', 'fast', 'medium', 'slow'].includes(speed)) {
+          speedSel.value = speed;
+        }
+      },
+      setCursor(style) {
+        if (['turtle', 'car', 'arrow'].includes(style)) {
+          cursorStyle = style;
+          cursorSel.value = style;
+          renderScene();
+        }
+      },
+      loadPreset(name, { run = true, instant = false } = {}) {
+        if (!PRESETS[name]) throw new Error(`Unknown preset '${name}'. Available: ${Object.keys(PRESETS).join(', ')}`);
+        editorEl.value = PRESETS[name];
+        updateLineNumbers();
+        if (run) return runCode({ instant });
+        return Promise.resolve({ ok: true, code: PRESETS[name] });
+      },
+      getPresets() {
+        return Object.keys(PRESETS);
+      },
+      getState() {
+        return {
+          code: editorEl.value,
+          cursor: cursorStyle,
+          speed: speedSel.value,
+          turtle: { ...currentTurtle },
+          stepsRendered: renderedCount,
+          totalSteps: currentTrace.length,
+          consoleLines: lastConsole.slice(),
+          lastError,
+          zoom: view.zoom
+        };
+      },
+      exportSVG() {
+        return buildSVG();
+      }
+    };
+
+    // Also support postMessage bridge for host/side-panel automation
+    window.addEventListener('message', async (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object' || !String(msg.type || '').startsWith('logoStudio:')) return;
+      let reply = { type: `${msg.type}:result`, id: msg.id };
+      try {
+        if (msg.type === 'logoStudio:setCode') {
+          reply.result = await window.logoStudio.setCode(msg.code, { run: msg.run !== false, instant: !!msg.instant });
+        } else if (msg.type === 'logoStudio:run') {
+          reply.result = await window.logoStudio.run({ instant: !!msg.instant });
+        } else if (msg.type === 'logoStudio:getState') {
+          reply.result = window.logoStudio.getState();
+        } else if (msg.type === 'logoStudio:exportSVG') {
+          reply.result = window.logoStudio.exportSVG();
+        }
+      } catch (err) {
+        reply.error = err.message || String(err);
+      }
+      if (event.source && typeof event.source.postMessage === 'function') {
+        event.source.postMessage(reply, '*');
+      }
+    });
+
+    // Initial load
+    editorEl.value = DEFAULT_CODE;
+    updateLineNumbers();
+    resizeCanvas();
+    runCode();
+  })();
+  </script>
+</body>
+</html>
