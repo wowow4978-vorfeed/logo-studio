@@ -463,8 +463,8 @@
         <div class="px-3 py-2 border-b border-[var(--border)] flex items-center justify-between gap-2 text-xs flex-wrap">
           <div class="flex items-center gap-2">
             <div id="editor-mode-tabs" class="inline-flex rounded-md border border-[var(--border)] bg-[var(--background)] p-0.5" role="tablist" aria-label="Editor mode">
-              <button id="tab-mode-code" type="button" role="tab" aria-selected="true" class="px-2 py-0.5 rounded text-xs font-medium bg-[var(--primary)] text-white transition-colors">Code</button>
-              <button id="tab-mode-blocks" type="button" role="tab" aria-selected="false" class="px-2 py-0.5 rounded text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">Blocks</button>
+              <button id="tab-mode-blocks" type="button" role="tab" aria-selected="true" class="px-2 py-0.5 rounded text-xs font-medium bg-[var(--primary)] text-white transition-colors">Blocks</button>
+              <button id="tab-mode-code" type="button" role="tab" aria-selected="false" class="px-2 py-0.5 rounded text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">Code</button>
             </div>
             <label id="auto-rerun-wrap" class="flex items-center gap-1 text-[var(--muted-foreground)] cursor-pointer select-none" title="Automatically rerun 5s after you stop typing">
               <input id="auto-rerun-toggle" type="checkbox" checked class="accent-[var(--primary)]" />
@@ -489,7 +489,7 @@
           </div>
         </div>
 
-        <div id="classic-editor-wrap" class="editor-wrap flex-1 min-h-[200px] bg-[var(--background)]">
+        <div id="classic-editor-wrap" style="display: none;" class="editor-wrap hidden flex-1 min-h-[200px] bg-[var(--background)]">
           <div id="line-numbers" class="line-numbers border-r border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)]">1</div>
           <textarea
             id="logo-code-editor"
@@ -501,7 +501,7 @@
           ></textarea>
         </div>
 
-        <div id="scratch-editor-wrap" style="display: none;" class="hidden flex-1 flex min-h-[200px] overflow-hidden bg-[var(--background)]">
+        <div id="scratch-editor-wrap" style="display: flex;" class="flex-1 flex min-h-[200px] overflow-hidden bg-[var(--background)]">
           <aside id="scratch-palette" class="w-[152px] sm:w-[176px] border-r border-[var(--border)] bg-[var(--content)] overflow-y-auto p-2 space-y-2.5 shrink-0" aria-label="Block palette"></aside>
           <div id="scratch-workspace" class="flex-1 overflow-y-auto p-2.5 scratch-workspace-bg scratch-drop-zone" aria-label="Scratch block workspace"></div>
         </div>
@@ -3359,6 +3359,7 @@ HT`
     // Initial load
     editorEl.value = DEFAULT_CODE;
     updateLineNumbers();
+    setEditorMode('blocks');
     resizeCanvas();
     runCode();
 
