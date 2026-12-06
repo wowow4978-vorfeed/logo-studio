@@ -91,6 +91,10 @@
       font-size: 13px;
       line-height: 1.55;
     }
+    .editor-wrap.hidden,
+    #scratch-editor-wrap.hidden {
+      display: none !important;
+    }
     .line-numbers {
       user-select: none;
       text-align: right;
@@ -497,7 +501,7 @@
           ></textarea>
         </div>
 
-        <div id="scratch-editor-wrap" class="hidden flex-1 flex min-h-[200px] overflow-hidden bg-[var(--background)]">
+        <div id="scratch-editor-wrap" style="display: none;" class="hidden flex-1 flex min-h-[200px] overflow-hidden bg-[var(--background)]">
           <aside id="scratch-palette" class="w-[152px] sm:w-[176px] border-r border-[var(--border)] bg-[var(--content)] overflow-y-auto p-2 space-y-2.5 shrink-0" aria-label="Block palette"></aside>
           <div id="scratch-workspace" class="flex-1 overflow-y-auto p-2.5 scratch-workspace-bg scratch-drop-zone" aria-label="Scratch block workspace"></div>
         </div>
@@ -2999,7 +3003,9 @@ HT`
       const isBlocks = mode === 'blocks';
 
       classicEditorWrap.classList.toggle('hidden', isBlocks);
+      classicEditorWrap.style.display = isBlocks ? 'none' : '';
       scratchEditorWrap.classList.toggle('hidden', !isBlocks);
+      scratchEditorWrap.style.display = isBlocks ? 'flex' : 'none';
 
       tabModeCode.setAttribute('aria-selected', String(!isBlocks));
       tabModeBlocks.setAttribute('aria-selected', String(isBlocks));
